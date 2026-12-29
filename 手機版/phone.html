@@ -16,6 +16,7 @@
 
   #pick { flex: 1; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
   #pick h1 { font-size: 30px; text-align: center; padding: 6px 0; }
+  #pick p { font-size: 18px; text-align: center; opacity: .8; }
   #grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-height: 0; }
   #grid button { background: var(--paper); color: var(--ink); border-radius: 16px; font-size: 30px; }
   #grid button:active { background: var(--warn); }
@@ -24,7 +25,7 @@
   #head { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px 6px; font-size: 20px; }
   #head button { font-size: 15px; padding: 8px 12px; border-radius: 10px; background: rgba(255,249,236,.16); }
   #board { padding: 0 16px 10px; display: grid; gap: 4px; }
-  .r { display: grid; grid-template-columns: 46px 1fr 44px; gap: 8px; align-items: center; font-size: 14px; height: 18px; opacity: .72; font-variant-numeric: tabular-nums; }
+  .r { display: grid; grid-template-columns: 46px 1fr 70px; gap: 8px; align-items: center; font-size: 14px; height: 18px; opacity: .72; font-variant-numeric: tabular-nums; }
   .r.me { opacity: 1; color: var(--warn); }
   .r div { height: 100%; background: rgba(255,249,236,.14); border-radius: 5px; overflow: hidden; }
   .r i { display: block; height: 100%; background: currentColor; transform-origin: left; transition: transform .3s linear; }
@@ -47,7 +48,7 @@
 </style>
 </head>
 <body>
-<section id="pick"><h1>你坐第幾桌？</h1><div id="grid"></div></section>
+<section id="pick"><h1>你坐第幾桌？</h1><p>同桌的人選同一個號碼，就是同一隊</p><div id="grid"></div></section>
 <section id="game" hidden>
   <div id="head"><span id="team"></span><button id="change">換桌</button></div>
   <div id="board"></div>
@@ -90,7 +91,8 @@ function on(m) {
   if (m.t === 'light') { grace = m.grace; setLight(m.l); draw(); }
   if (m.t === 'blind') { blind = { t0: performance.now(), target: m.target, show: m.show, ms: null, raf: 1 }; shown = ''; tickBlind(); }
   if (m.t === 'late' && !blind) { blind = { late: true }; draw(); }
-  if (m.t === 'mine') { mine = m.ms; shown = ''; draw(); }
+  if (m.t === 'mine') { mine = m; shown = ''; draw(); }
+  if (m.t === 'size' && S) { S.size = m.size; S.on = m.on; draw(); }
   if (m.t === 'ev' && m.k === 'finish' && m.team === team) buzz([80, 60, 80, 60, 200]);
 }
 function setLight(l) {
@@ -131,12 +133,16 @@ function drawPad() {
   if (!S || !team) return;
   if (document.body.classList.contains('foul')) return setPad('', '你害的！', '整桌倒退', true);
   const p = S.ph;
-  if (p === 'lobby') return setPad('', '進場了', '等主持人開始，螢幕不要關', true);
-  if (p === 'intro') return setPad('', S.name, S.type === 'race' ? '綠燈狂點這裡<br>紅燈千萬不要碰' : '覺得到 10 秒<br>就按這裡', true);
-  if (p === 'count') return setPad('', '預備…', S.type === 'race' ? '手指放好，先不要按' : '看好時鐘', true);
+  if (p === 'lobby') return setPad('', `第 ${team} 桌`, `你們現在 ${S.size[team]} 人，全桌同一隊<br>分數一起算，等主持人開始<br>螢幕不要關`, true);
+  if (p === 'intro') {
+    if (S.tried) return setPad('', '試玩結束', (!mine ? '' : S.type === 'race' ? `你點了 ${mine.taps} 下，全桌平均 ${mine.avg} 下<br>` : mine.ms == null ? '你沒按到<br>' : `你按在 ${(mine.ms / 1000).toFixed(2)} 秒<br>`) + '接下來正式算分', true);
+    return setPad('', S.name, (S.type === 'race' ? '綠燈狂點這裡，算全桌平均<br>紅燈誰碰，整桌倒退' : `覺得到 ${S.target} 秒就按這裡<br>全桌平均最準的贏`) + (S.canTry ? '<br>先試玩一次，不算分' : ''), true);
+  }
+  if (p === 'count') return setPad('', S.tryout ? '試玩' : '預備…', S.type === 'race' ? '手指放好，先不要按' : `看好時鐘，這次數 ${S.target} 秒`, true);
   if (p === 'result') {
-    if (S.type === 'blind' && mine != null) return setPad('', (mine / 1000).toFixed(2) + ' 秒', `你按的時間<br>你們這關 +${S.gain[team]} 分`, true);
-    return setPad('', '+' + S.gain[team], `總分 ${S.tot[team]}，目前第 ${rankOf(S.tot, team)} 名`);
+    const all = `全桌一起 +${S.gain[team]} 分<br>總分 ${S.tot[team]}，目前第 ${rankOf(S.tot, team)} 名`;
+    if (S.type === 'blind' && mine && mine.ms != null) return setPad('', (mine.ms / 1000).toFixed(2) + ' 秒', `你按的時間，全桌平均差 ${(mine.avg / 1000).toFixed(2)} 秒<br>${all}`, true);
+    return setPad('', '+' + S.gain[team], (mine && mine.taps ? `你點了 ${mine.taps} 下，全桌平均 ${mine.avg} 下<br>` : '') + all);
   }
   if (p === 'final') {
     const R = [...new Set(S.on.map(t => S.tot[t]))].sort((a, b) => b - a), r = R.indexOf(S.tot[team]) + 1, n = Math.min(3, R.length);
@@ -157,18 +163,18 @@ function tickBlind() {
   if (blind.late) return setPad('', '這關先看', '幫同桌加油', true);
   if (blind.ms != null) return setPad('', '按了', '等大家都按完', true);
   const s = (performance.now() - blind.t0) / 1000;
-  if (s < blind.show) setPad('go', s.toFixed(1), '時鐘快要消失了'); else setPad('stop', '？', '覺得到 10 秒就按');
+  if (s < blind.show) setPad('go', s.toFixed(1), '時鐘快要消失了'); else setPad('stop', '？', `覺得到 ${blind.target} 秒就按`);
   requestAnimationFrame(tickBlind);
 }
 function draw() {
   $('pick').hidden = !!team; $('game').hidden = !team; if (!S || !team) return;
   $('change').hidden = S.ph !== 'lobby';
   const race = S.type === 'race' && (S.ph === 'play' || S.ph === 'count'), v = race ? S.prog : S.tot, mx = race ? 100 : Math.max(1, ...S.on.map(t => v[t]));
-  $('team').textContent = `第 ${team} 桌` + (S.ph === 'play' && race ? `　現在第 ${rankOf(S.prog, team)} 名` : S.ph === 'lobby' ? '' : `　${S.tot[team]} 分`);
+  $('team').textContent = `第 ${team} 桌` + (S.tryout ? '　試玩，不算分' : S.ph === 'play' && race ? `　現在第 ${rankOf(S.prog, team)} 名` : S.ph === 'lobby' ? '' : `　${S.tot[team]} 分`);
   const hide = S.ph === 'final' || S.ph === 'lobby';
   const B = $('board'); const key = hide ? '' : S.on.join() + team;
   if (B.dataset.k !== key) { B.dataset.k = key; B.innerHTML = hide ? '' : S.on.map(t => `<div class="r ${t === team ? 'me' : ''}" id="r${t}"><span>${t} 桌</span><div><i></i></div><span></span></div>`).join(''); }
-  if (!hide) S.on.forEach(t => { const e = $('r' + t); if (!e) return; e.querySelector('i').style.transform = `scaleX(${v[t] / mx})`; e.lastChild.textContent = race ? Math.round(v[t]) + '%' : v[t]; });
+  if (!hide) S.on.forEach(t => { const e = $('r' + t); if (!e) return; e.querySelector('i').style.transform = `scaleX(${v[t] / mx})`; e.lastChild.textContent = race ? Math.round(v[t]) + '%' : S.ph === 'result' ? `${v[t]} (+${S.gain[t]})` : v[t]; });
   if (S.ph === 'play' && S.type === 'blind') { if (blind && !blind.raf) { blind.raf = 1; tickBlind(); } else if (!blind) setPad('', '這關先看', '幫同桌加油', true); return; }
   drawPad();
 }
