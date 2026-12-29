@@ -331,14 +331,14 @@ function drawVote() {
   }
   if (!q.show) {
     setChips(t => `${q.voted[t]}/${S.size[t]}`); const s = Math.ceil(q.left); $('vl').textContent = s ? `剩 ${s} 秒` : '時間到';
-    if (s !== lastSec) { lastSec = s; if (s <= 4 && s) sfx.tick(1); } return foot('猜全場最多人會選哪個，時間到之前都能改　R：這關重來');
+    if (s !== lastSec) { lastSec = s; if (s <= 4 && s) sfx.tick(1); } return foot('猜大家最常選哪個，每桌的票一樣重，時間到之前都能改　R：這關重來');
   }
   if (view === k) {                      // 公布：長條先長出來，1.2 秒後才亮出答案
-    view = k + 's'; mode(''); $('vl').textContent = '看大家選了什麼'; const mx = Math.max(1, ...q.count); busy = true; sfx.roll(1.15);
-    q.opts.forEach((_, i) => { const e = $('o' + i); e.classList.add('go'); e.querySelector('i').style.transform = `scaleX(${q.count[i] / mx})`; });
+    view = k + 's'; mode(''); $('vl').textContent = '看大家選了什麼'; const mx = Math.max(1, ...q.pct); busy = true; sfx.roll(1.15);
+    q.opts.forEach((_, i) => { const e = $('o' + i); e.classList.add('go'); e.querySelector('i').style.transform = `scaleX(${q.pct[i] / mx})`; });
     wait(() => {
-      busy = false; q.opts.forEach((_, i) => { const e = $('o' + i); e.querySelector('b').textContent = q.count[i] + ' 人'; e.classList.add(q.win.includes(i) ? 'win' : 'lose'); });
-      $('vl').textContent = q.win.length > 1 ? '平手，都算猜中' : q.win.length ? '最多人選這個' : '沒有人選'; setChips(t => `${q.hit[t]} 人中`); S.on.forEach(t => $('c' + t) && $('c' + t).classList.toggle('on', q.hit[t] > 0)); sfx.hit(); flash();
+      busy = false; q.opts.forEach((_, i) => { const e = $('o' + i); e.querySelector('b').textContent = q.pct[i] + '%'; e.classList.add(q.win.includes(i) ? 'win' : 'lose'); });
+      $('vl').textContent = q.win.length > 1 ? '平手，都算猜中，上面是各桌猜中的比例' : q.win.length ? '大家最常選這個，上面是各桌猜中的比例' : '沒有人選'; setChips(t => q.voted[t] ? Math.round(q.hit[t] / q.voted[t] * 100) + '%' : '沒選'); S.on.forEach(t => $('c' + t) && $('c' + t).classList.toggle('on', q.hit[t] > 0)); sfx.hit(); flash();
     }, 1.2);
   }
   foot(q.i + 1 < q.n ? '主持人可以聊兩句，空白鍵：下一題' : '空白鍵：看這關成績');

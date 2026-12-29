@@ -18,8 +18,8 @@ const STAGES = [
     how: '綠燈狂點這裡，算全桌平均<br>紅燈誰碰，整桌倒退', ready: '手指放好，先不要按',
     try: { sec: 20, need: 110, green: [3, 4], red: [2.5, 3], warn: 0.9 } },
   { type: 'vote', name: '跟大家一樣', mult: 1, n: 5, sec: 12,                          // n 幾題，sec 每題幾秒
-    rules: ['四選一，猜全場最多人會選哪個', '同桌可以吵，時間到之前都能改', '全桌猜中的比例越高，名次越前面'],
-    how: '選你覺得全場最多人會選的<br>時間到之前都能改', ready: '準備看題目', try: { n: 1 } },
+    rules: ['四選一，猜大家最常選哪個', '每桌的票一樣重，不管幾個人', '同桌可以吵，時間到之前都能改', '全桌猜中的比例越高，名次越前面'],
+    how: '選你覺得大家最常選的<br>時間到之前都能改', ready: '準備看題目', try: { n: 1 } },
   { type: 'bomb', name: '炸彈快傳', mult: 1, sec: 40, fuse: [3.5, 2.2], taps: 3, cost: 3, // fuse 引信從幾秒縮到幾秒
     rules: ['炸彈會跳到同桌某個人的手機', '手機變紅的人快點 3 下，丟給下一個人', '傳出去加 1，爆在手上整桌扣 3'],
     how: '手機變紅就快點 3 下，丟給別人<br>爆在手上，整桌扣 3', ready: '盯著手機，炸彈隨時會來', try: { sec: 15, fuse: [4, 3.2] } },
@@ -301,15 +301,17 @@ const vote = {
   },
   close() {
     if (G.ph !== 'play' || stage().type !== 'vote' || G.x.q.show) return;
-    const x = G.x, q = x.q; q.count = [0, 0, 0, 0]; players.forEach(p => { if (p.v != null) q.count[p.v]++; });
-    const top = Math.max(...q.count); q.win = q.count.map((n, i) => n && n === top ? i : -1).filter(i => i >= 0);      // 平手都算猜中
+    const x = G.x, q = x.q, w = [0, 0, 0, 0]; let n = 0;
+    each(t => { const V = [...players.values()].filter(p => p.team === t && p.v != null); if (V.length) n++; V.forEach(p => { w[p.v] += 1 / V.length; }); });      // 每桌的票一樣重，不管幾個人
+    q.pct = w.map(v => n ? Math.round(v / n * 100) : 0);
+    const top = Math.max(...q.pct); q.win = q.pct.map((n, i) => n && n === top ? i : -1).filter(i => i >= 0);      // 平手都算猜中
     q.hit = zero(); players.forEach(p => { if (p.v != null && q.win.includes(p.v)) { p.hit++; q.hit[p.team]++; } });
     x.asked++; q.show = true; push();
   },
   next() { if (!G.x.q.show) return; G.x.i + 1 < cfg().n ? vote.ask() : vote.end(); },
   q() {                               // 還沒公布前只給「幾個人按了」，不給誰選什麼
     const { q, i } = G.x, voted = zero(); players.forEach(p => { if (p.v != null) voted[p.team]++; });
-    return { id: q.id, i, n: cfg().n, text: q.text, opts: q.opts, sec: cfg().sec, left: Math.max(0, cfg().sec - (Date.now() - q.at) / 1000), show: q.show, voted, ...(q.show ? { count: q.count, win: q.win, hit: q.hit } : {}) };
+    return { id: q.id, i, n: cfg().n, text: q.text, opts: q.opts, sec: cfg().sec, left: Math.max(0, cfg().sec - (Date.now() - q.at) / 1000), show: q.show, voted, ...(q.show ? { pct: q.pct, win: q.win, hit: q.hit } : {}) };
   },
   join(c, p) { if (p.v != null) c.send({ t: 'voted', id: G.x.q.id, v: p.v }); },
   msg(p, m) {

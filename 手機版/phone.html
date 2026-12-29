@@ -216,7 +216,7 @@ const PLAY = {
     if (!q.show) { setPad('list', q.text, `第 ${q.i + 1} 題，共 ${q.n} 題`, 'q', bar(vt.left * 1000) + `<div class="btns four">${q.opts.map((o, i) => `<button data-v="${i}">${o}</button>`).join('')}</div>`, 'q' + q.id); return mark(); }
     if (now() < vt.showAt) return setPad('', '時間到', '看大螢幕', true);
     if (!q.win.length) return setPad('', '沒有人選', '', true);
-    const ok = q.win.includes(vt.v), most = `最多人選「${q.win.map(i => q.opts[i]).join('」「')}」<br>你們桌 ${q.hit[team]} 人猜中`;
+    const ok = q.win.includes(vt.v), most = `大家最常選「${q.win.map(i => q.opts[i]).join('」「')}」<br>你們桌 ${q.hit[team]} 人猜中`;
     setPad(ok ? 'go' : '', ok ? '猜中了！' : vt.v == null ? '你沒有選' : '沒猜中', most, true);
   },
   color() { if (!col) setPad('', '預備…', '', true); },
