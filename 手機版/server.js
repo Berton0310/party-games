@@ -60,6 +60,7 @@ const MAX_TAPS = 14;         // 每支手機每秒最多算幾下
 const RACE_LIMIT = 75;       // 木頭人一場最多幾秒
 /* ==================================================== */
 
+const VER = crypto.createHash('sha1').update(fs.readFileSync(path.join(__dirname, 'phone.html'))).update(fs.readFileSync(path.join(__dirname, 'screen.html'))).digest('hex').slice(0, 8);      // 頁面換新版時，開著的手機和大螢幕會自己重新整理
 const file = n => fs.readFileSync(path.join(__dirname, n));
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
@@ -109,8 +110,8 @@ setInterval(() => clients.forEach(c => { c.msgs = 0; }), 1000);
 setInterval(() => clients.forEach(c => { if (!c.alive) return c.close(); c.alive = false; c.sock.writable && c.sock.write(frame('', 9)); }), 12000);
 
 /* ---------- 遊戲狀態 ---------- */
-const fresh = () => ({ taps: 0, foulAt: -1, ms: null, did: false, hit: 0, bad: 0, v: null, ans: new Set(), holds: 0, cool: 0, skip: 0 });   // 每一關開始時歸零
-const players = new Map();     // pid -> { team, c, tokens, tk, ...fresh() }
+const fresh = () => ({ taps: 0, foulAt: -1, ms: null, did: false, hit: 0, bad: 0, v: null, ans: new Set(), holds: 0, cool: 0 });   // 每一關開始時歸零
+const players = new Map();     // pid -> { team, c, tokens, tk, idle, ...fresh() }。idle：沒在看手機，先不排他，碰一下螢幕就恢復
 const zero = () => Array(TEAMS + 1).fill(0);
 const G = { ph: 'lobby', st: 0, tryout: false, tried: false, light: '', total: zero(), prog: zero(), raw: zero(), gain: zero(),
   done: [], endAt: 0, loss: zero(), redNo: 0, redAt: 0, detail: null, reveal: 0, foulLog: zero(), x: {}, t0: 0 };
@@ -132,7 +133,7 @@ const toTeam = (t, o) => { const s = JSON.stringify(o); inTeam(t).forEach(p => p
 const r1 = x => Math.round(x * 10) / 10;
 const avgHit = t => { let s = 0, n = 0; players.forEach(p => { if (p.team === t && p.did) { s += p.hit; n++; } }); return n ? s / n : 0; };   // 這關有按過的人才列入平均
 
-const pub = () => { const S = cfg(), h = H[S.type], play = G.ph === 'play'; return { t: 's', ph: G.ph, st: G.st, last: STAGES.length - 1, teams: TEAMS, name: S.name, type: S.type, mult: S.mult, light: G.light, on: teams(), tryout: G.tryout, tried: G.tried, canTry: !!stage().try,
+const pub = () => { const S = cfg(), h = H[S.type], play = G.ph === 'play'; return { t: 's', ver: VER, ph: G.ph, st: G.st, last: STAGES.length - 1, teams: TEAMS, name: S.name, type: S.type, mult: S.mult, light: G.light, on: teams(), tryout: G.tryout, tried: G.tried, canTry: !!stage().try,
   target: S.target, how: S.how, ready: S.ready, size: Array.from({ length: TEAMS + 1 }, (_, t) => t ? online(t) : 0),
   tot: G.total, prog: G.prog.map(r1), gain: G.gain, done: G.done, left: G.endAt ? Math.max(0, (G.endAt - Date.now()) / 1000) : 0, reveal: G.reveal,
   live: play && h.live ? G.prog.map((_, t) => t ? r1(h.live(t)) : 0) : null, unit: h.unit || '', heat: play && h.heat ? h.heat() : 0, sub: play && h.sub ? G.prog.map((_, t) => t ? h.sub(t) : '') : null, q: play && h.q ? h.q() : null }; };
@@ -160,6 +161,7 @@ function onMsg(c, m) {
     return lobbySoon();
   }
   const p = players.get(c.pid); if (!p || p.c !== c || G.ph !== 'play') return;
+  if (!(m.t === 'boom' && !(m.n | 0))) p.idle = false;
   H[stage().type].msg(p, m, cfg(), Date.now());
 }
 function onScreen(m) {
@@ -319,7 +321,7 @@ const bomb = {
   start(S, now) { G.x = { b: [], wait: zero().fill(now + 1000), pass: zero(), boom: zero() }; G.endAt = now + S.sec * 1000; push(); last10(S.sec); },
   give(t, now) {
     const x = G.x, S = cfg(), old = x.last && x.last[t]; let L = inTeam(t); if (L.length > 1) L = L.filter(p => p !== old);
-    const free = L.filter(p => p.cool < now), pick = (free.length ? free : L).map(p => [p.holds + Math.random() * 1.6, p]).sort((a, b) => a[0] - b[0])[0][1];      // 拿比較少次的人優先，才會每個人都玩到
+    const free = L.filter(p => p.cool < now && !p.idle), here = L.filter(p => !p.idle), pick = (free.length ? free : here.length ? here : L).map(p => [p.holds + Math.random() * 1.6, p]).sort((a, b) => a[0] - b[0])[0][1];      // 拿比較少次的人優先，才會每個人都玩到
     pick.holds++; (x.last = x.last || [])[t] = pick;
     const b = x.b[t] = { id: ++uid, p: pick, at: now, ms: Math.round(mix(S.fuse, (now - G.t0) / 1000 / S.sec) * 1000) };
     pick.c.send({ t: 'bomb', id: b.id, ms: b.ms, taps: S.taps });
@@ -337,8 +339,8 @@ const bomb = {
     if (m.t === 'boom' && now > b.at + b.ms - 300) bomb.boom(t, m.n | 0, now);
   },
   boom(t, n, now) {
-    const x = G.x, p = x.b[t].p; x.b[t] = null; x.wait[t] = now + 1300; x.boom[t]++; G.raw[t] -= cfg().cost; p.bad++; p.cool = now + (n ? 8000 : 20000);      // 一下都沒點的人，可能沒在看，先跳過他
-    toScreen({ t: 'ev', k: 'boom', team: t }); inTeam(t).forEach(q => q.c.send({ t: 'boomed', me: q === p }));
+    const x = G.x, p = x.b[t].p; x.b[t] = null; x.wait[t] = now + 1300; x.boom[t]++; G.raw[t] -= cfg().cost; p.bad++; p.cool = now + 8000; if (!n) p.idle = true;      // 一下都沒點的人，可能沒在看，先跳過他
+    toScreen({ t: 'ev', k: 'boom', team: t }); inTeam(t).forEach(q => q.c.send({ t: 'boomed', me: q === p, idle: p.idle }));
   },
   end() {
     const x = G.x, a = maxTeam(x.pass), w = maxTeam(x.boom), notes = [];
@@ -376,7 +378,7 @@ const order = {
   live: t => G.raw[t], heat: () => (Date.now() - G.t0) / cfg().sec / 10, sub: t => { const d = G.x.d[t]; return !d ? '' : d.lock > Date.now() ? '按錯了' : d.last ? `剛按 ${d.last}` : ''; },
   start(S, now) { G.x = { d: [], wrong: zero() }; G.endAt = now + S.sec * 1000; push(); last10(S.sec); },
   deal(t, now) {
-    const S = cfg(), all = inTeam(t), ps = all.filter(p => p.skip < 2), L = ps.length ? ps : all, nums = new Set(); while (nums.size < Math.min(L.length, S.max)) nums.add(1 + Math.floor(Math.random() * S.max));
+    const S = cfg(), all = inTeam(t), ps = all.filter(p => !p.idle), L = ps.length ? ps : all, nums = new Set(); while (nums.size < Math.min(L.length, S.max)) nums.add(1 + Math.floor(Math.random() * S.max));
     const N = [...nums], d = G.x.d[t] = { id: ++uid, cards: new Map(), n: L.length, k: 0, last: 0, lock: 0, at: now, dealt: now, next: 0 };
     L.forEach((p, i) => { if (N[i]) d.cards.set(p, N[i]); }); all.forEach(p => order.card(p));
   },
@@ -387,13 +389,12 @@ const order = {
     each(t => { if (!online(t)) return; const d = G.x.d[t];
       if (!d || (!d.cards.size && now >= d.next)) return order.deal(t, now); if (!d.cards.size) return;
       const [p] = order.low(d), gone = !p.c || p.team !== t;
-      if (gone ? now - d.at > 1500 : now - Math.max(d.at, d.lock) > cfg().skip * 1000) { order.take(t, now); p.skip++; inTeam(t).forEach(q => order.card(q, { skip: q === p ? 2 : 1 })); } });      // 沒人按就跳過，不會卡住整桌
+      if (gone ? now - d.at > 1500 : now - Math.max(d.at, d.lock) > cfg().skip * 1000) { order.take(t, now); p.idle = true; inTeam(t).forEach(q => order.card(q, { skip: q === p ? 2 : 1 })); } });      // 沒人按就跳過，不會卡住整桌
   },
   join(c, p) { if (G.x.d[p.team]) order.card(p); },
   msg(p, m, S, now) { if (m.t === 'num') order.judge(p, m.id, now, false); },
   judge(p, id, now, again) {
     const t = p.team, d = G.x.d && G.x.d[t]; if (G.ph !== 'play' || stage().type !== 'order' || !d || d.id !== id || !d.cards.has(p) || d.lock > now || now - d.dealt < 500) return;
-    p.skip = 0;
     if (order.low(d)[0] === p) { order.take(t, now); d.k++; p.did = true; p.hit++; G.raw[t]++; toScreen({ t: 'ev', k: 'right', team: t, i: d.k, all: !d.cards.size }); return inTeam(t).forEach(q => order.card(q, { me: q === p })); }
     if (!again) return later(() => order.judge(p, id, Date.now(), true), .25);      // 兩個人幾乎同時按，網路可能先後顛倒，等一下再判
     d.lock = now + cfg().lock * 1000; p.bad++; G.x.wrong[t]++; toScreen({ t: 'ev', k: 'wrong', team: t }); inTeam(t).forEach(q => order.card(q, { bad: q === p ? 2 : 1 }));

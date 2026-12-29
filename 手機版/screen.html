@@ -105,7 +105,7 @@
 <main id="main"></main><div id="foot"></div><button id="again" hidden>重新開始</button><div id="flash"></div><div id="off" hidden>和伺服器斷線了，正在重新連線…</div>
 <script>
 const $ = id => document.getElementById(id);
-let ui = 0, S = { ph: '' }, ws, view = '', pressed = {}, blindAt = 0, last10 = false, countT = [], col = null, busy = false;
+let ui = 0, S = { ph: '' }, ws, view = '', pressed = {}, blindAt = 0, last10 = false, countT = [], col = null, busy = false, ver = '';
 
 /* ============================ 音效 ============================ */
 let ac, out, music, wet, noiseBuf, fin, muted = false;
@@ -216,7 +216,7 @@ const cmd = (t, o) => ws && ws.readyState === 1 && ws.send(JSON.stringify({ t, .
 const wait = (f, s) => countT.push(setTimeout(f, s * 1000));
 const icons = n => [...Array(n).keys()];
 function on(m) {
-  if (m.t === 's') { const was = S.ph + S.st, wr = S.reveal; Object.assign(S, m); if (was !== S.ph + S.st) enter(); else if (S.ph === 'final' && wr !== S.reveal) view = ''; draw(); }
+  if (m.t === 's') { if (ver && m.ver !== ver) return location.reload(); ver = m.ver; const was = S.ph + S.st, wr = S.reveal; Object.assign(S, m); if (was !== S.ph + S.st) enter(); else if (S.ph === 'final' && wr !== S.reveal) view = ''; draw(); }
   if (m.t === 'light') light(m.l);
   if (m.t === 'blind') { blindAt = performance.now() - (m.ago || 0); if (!m.ago) pressed = {}; tickBlind(); }
   if (m.t === 'color') { col = { list: m.list, t0: performance.now() - m.ago, i: -1, gap: false }; tickColor(); }

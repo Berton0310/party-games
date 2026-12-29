@@ -78,6 +78,7 @@ const $ = id => document.getElementById(id);
 const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 let pid = store.get('wy-pid'); if (!pid) { pid = Date.now().toString(36) + Math.random().toString(36).slice(2, 12); store.set('wy-pid', pid); }
 let team = 0, S = null, ws, retry = 400, light = '', redAt = 0, grace = 400, pend = 0, fouled = false, foulT = 0, foulMsg = [], mine = null, shown = '', openAt = 0, rv = 0, won = false;
+let ver = '', out = false;      // out：漏接過，要碰一下螢幕才會再排到
 let blind = null, vt = null, bm = null, col = null, num = null, note = null;       // 各關卡手上的東西
 const now = () => performance.now();
 
@@ -103,6 +104,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { wa
 
 function on(m) {
   if (m.t === 's') {
+    if (ver && m.ver !== ver) return location.reload(); ver = m.ver;
     const was = S && S.ph, first = !S; S = m; grid(m.teams);
     if (m.ph !== 'play') { light = ''; vt = bm = col = num = note = null; if (m.ph !== 'result') { blind = null; mine = null; } }
     else if (m.type === 'race' && m.light !== light) setLight(m.light);      // 漏接訊息時補上
@@ -122,7 +124,7 @@ function on(m) {
   if (m.t === 'voted' && vt && vt.id === m.id) { vt.v = m.v; mark(); }
   if (m.t === 'color') { const k = JSON.stringify(m.list); if (!col || col.k !== k) { col = { k, list: m.list, t0: now() - m.ago, ans: {} }; tickColor(); } }
   if (m.t === 'bomb') getBomb(m);
-  if (m.t === 'boomed') { bm = null; if (m.me) shake('爆了！', '整桌扣 3', 1100); else { say('stop', '砰！', '有人的炸彈爆了', 1000); buzz(120); } }
+  if (m.t === 'boomed') { bm = null; if (m.me && m.idle) out = true; if (m.me) shake('爆了！', '整桌扣 3', 1100); else { say('stop', '砰！', '有人的炸彈爆了', 1000); buzz(120); } }
   if (m.t === 'num') getNum(m);
 }
 function setLight(l) {
@@ -157,7 +159,8 @@ const TAP = {
   order() { if (!num || !num.n || now() < num.free || now() < num.until || now() < (num.sent || 0) + 450) return; num.sent = now(); send({ t: 'num', id: num.id }); buzz(20); hit(); }
 };
 $('pad').addEventListener('pointerdown', e => {
-  e.preventDefault(); unlock(); if (!S || S.ph !== 'play' || now() < openAt && S.type !== 'race') return;      // 剛開始 0.7 秒不收，上一關的連點才不會誤按
+  e.preventDefault(); unlock(); if (out && S && S.ph === 'play') { out = false; send({ t: 'here' }); buzz(30); return drawPad(); }
+  if (!S || S.ph !== 'play' || now() < openAt && S.type !== 'race') return;      // 剛開始 0.7 秒不收，上一關的連點才不會誤按
   const b = e.target.closest('[data-v]'); TAP[S.type](b ? +b.dataset.v : -1);
 });
 function hit() { const c = $('pad').classList; c.add('hit'); setTimeout(() => c.remove('hit'), 50); }
@@ -172,6 +175,7 @@ function say(cls, a, b, ms) { note = { cls, a, b, till: now() + ms }; drawPad();
 /* ---------- 炸彈 ---------- */
 const BOMB = '<svg class="bomb" viewBox="0 0 100 100"><circle cx="44" cy="60" r="35" fill="#17141F"/><path d="M66 34l12-12" stroke="#17141F" stroke-width="10" stroke-linecap="round"/><circle class="sp" cx="84" cy="16" r="10" fill="#FFC52E"/></svg>';
 function getBomb(m) {
+  out = false;
   bm = { id: m.id, t0: now(), ms: m.ms, taps: m.taps, n: 0 }; note = null; document.body.classList.remove('foul'); buzz([180, 70, 180, 70, 180, 70, 180, 70, 180, 70, 180]);
   for (let i = 0; i < m.ms / 170; i++) setTimeout(() => { if (bm && bm.id === m.id) beep(i % 2 ? 900 : 1250, .09, 'square', .3); }, i * 170);
   setTimeout(() => { if (bm && bm.id === m.id) { send({ t: 'boom', id: m.id, n: bm.n }); bm = null; } }, m.ms); shown = ''; drawPad();
@@ -184,7 +188,8 @@ function getNum(m) {
   if (m.bad === 2) return shake('你按錯了', '還有更小的，全桌停一下', m.lock);
   if (m.bad === 1) buzz(80);
   if (m.me) { good(); return say('go', '按對了', '', 800); }
-  if (m.skip === 2) return say('', '跳過你了', '記得看手機', 1500);
+  if (m.skip === 2) { out = true; buzz([200, 80, 200]); }
+  if (m.n) out = false;
   drawPad();
 }
 
@@ -228,7 +233,7 @@ function drawPad() {
   if (!S || !team) return; const p = S.ph;
   if (document.body.classList.contains('foul')) { if (p === 'play') return setPad('', foulMsg[0], foulMsg[1], true); document.body.classList.remove('foul'); }
   if (p === 'lobby') return setPad('', `第 ${team} 桌`, `你們現在 ${S.size[team]} 人，全桌同一隊<br>分數一起算，等主持人開始<br>螢幕不要關`, true);
-  if (p === 'intro') return S.tried ? setPad('', '試玩結束', (mine ? (mine.big ? `你按在 ${mine.big}<br>` : mine.text + '<br>') : '') + '接下來正式算分', true) : setPad('', S.name, S.how + (S.canTry ? '<br>先試玩一次，不算分' : ''), true);
+  if (p === 'intro') return S.tried ? setPad('', '試玩結束', (mine ? (mine.big ? (mine.ms == null ? '你沒有按到<br>' : `你按在 ${mine.big}<br>`) : mine.text + '<br>') : '') + '接下來正式算分', true) : setPad('', S.name, S.how + (S.canTry ? '<br>先試玩一次，不算分' : ''), true);
   if (p === 'count') return setPad('', S.tryout ? '試玩' : '預備…', S.ready, true);
   if (p === 'result') return setPad('', mine && mine.big || '+' + S.gain[team], `${mine ? mine.text + '<br>' : ''}全桌一起 +${S.gain[team]} 分<br>總分 ${S.tot[team]}，目前第 ${rankOf(S.tot, team)} 名`, !!(mine && mine.big));
   if (p === 'final') {
@@ -239,6 +244,7 @@ function drawPad() {
     return setPad(r === 1 ? 'gold champ' : 'gold', r === 1 ? '冠軍！' : `第 ${r} 名`, `${S.tot[team]} 分`, true);
   }
   if (note && now() < note.till) return setPad(note.cls, note.a, note.b, true);
+  if (out && (S.type === 'bomb' && !bm || S.type === 'order')) return setPad('warn', '還在嗎？', '點一下這裡，重新加入', true);
   PLAY[S.type]();
 }
 function tickBlind() {
