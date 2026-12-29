@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>尾牙大對決：大螢幕</title>
+<style>
+  :root { --ink: #17141F; --paper: #FFF9EC; --go: #00B85C; --warn: #FFC52E; --stop: #E3142E; --n: 10; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body { font-family: "Noto Sans TC", "Microsoft JhengHei UI", "Microsoft JhengHei", sans-serif; font-weight: 900; background: var(--ink); color: var(--paper);
+    display: grid; grid-template-rows: minmax(0, 1fr) auto; user-select: none; }
+  body.green { background: var(--go); color: var(--ink); }
+  body.yellow { background: var(--warn); color: var(--ink); }
+  body.red { background: var(--stop); color: var(--paper); }
+  #main { padding: 3vh 3vw 1vh; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.4vh; text-align: center; }
+  #foot { padding: 0 1.6vw 1.4vh; font-size: 2.2vh; font-weight: 700; opacity: .7; }
+  .h1 { font-size: 17vh; line-height: 1.1; } .h2 { font-size: 9vh; line-height: 1.15; } .h3 { font-size: 5vh; line-height: 1.3; font-weight: 700; }
+
+  /* 進場 */
+  .lobby { display: grid; grid-template-columns: auto 1fr; gap: 4vw; align-items: center; width: 100%; height: 100%; }
+  .qr { background: #fff; padding: 2.4vh; border-radius: 2vh; } .qr svg { display: block; width: 62vh; height: 62vh; }
+  .side { text-align: left; display: grid; gap: 2.6vh; min-width: 0; }
+  .url { font-size: 3.4vh; font-weight: 700; overflow-wrap: anywhere; }
+  .seats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.2vh; }
+  .seat { background: rgba(255,249,236,.12); border-radius: 1.4vh; padding: 1.2vh 0; text-align: center; font-size: 2.8vh; line-height: 1.2; }
+  .seat b { display: block; font-size: 6vh; font-variant-numeric: tabular-nums; }
+  .seat.on { background: var(--warn); color: var(--ink); }
+
+  ol { list-style: none; padding: 0; counter-reset: r; display: grid; gap: 2vh; text-align: left; }
+  li { counter-increment: r; font-size: 6vh; line-height: 1.3; } li::before { content: counter(r) "　"; color: var(--warn); }
+
+  /* 賽道 */
+  .race { width: 100%; height: 100%; display: grid; grid-template-rows: 17vh minmax(0, 1fr); gap: 1vh; }
+  .top { display: flex; align-items: center; justify-content: space-between; }
+  .top .cmd { font-size: 16vh; line-height: 1; } .top .clk { font-size: 13vh; line-height: 1; font-variant-numeric: tabular-nums; }
+  .lanes { display: grid; grid-template-rows: repeat(var(--n), minmax(0, 1fr)); gap: .8vh; }
+  .lane { display: grid; grid-template-columns: 11vh 1fr 9vh; align-items: center; gap: 1vw; font-size: 4vh; min-height: 0; max-height: 14vh; }
+  .track { position: relative; height: 100%; background: rgba(0,0,0,.2); border-radius: 1.2vh; border-right: 1vh solid var(--paper); }
+  .fill { position: absolute; inset: 0; background: rgba(0,0,0,.22); border-radius: 1.2vh; transform-origin: left; transition: transform .14s linear; }
+  .run { position: absolute; top: 50%; left: 0; width: 7vh; height: 7vh; margin-top: -3.5vh; border-radius: 50%; background: var(--paper); color: var(--ink); display: grid; place-items: center; font-size: 4.2vh; transition: left .14s linear; }
+  .lane.first .run { background: var(--warn); box-shadow: 0 0 0 .7vh var(--ink); }
+  .lane.bad .run { background: var(--ink); color: var(--paper); animation: shake .1s linear 5; }
+  .tag { position: absolute; top: 50%; transform: translateY(-50%); background: var(--ink); color: var(--paper); border-radius: 1vh; padding: .3vh 1vw; font-size: 3.4vh; white-space: nowrap; animation: tag 1.3s forwards; z-index: 2; }
+  .pl { font-size: 4.6vh; text-align: center; font-variant-numeric: tabular-nums; }
+
+  .clock { font-size: 46vh; line-height: 1; font-variant-numeric: tabular-nums; }
+  .chips { display: flex; gap: 1vw; width: 100%; }
+  .chips .seat { flex: 1; } .chips .hit { animation: pop .35s; background: var(--stop); }
+
+  .rank { width: 100%; max-width: 160vh; display: grid; gap: .9vh; }
+  .row { display: grid; grid-template-columns: 14vh 1fr 11vh 13vh; gap: 1.2vw; align-items: center; height: 5.6vh; font-size: 4.2vh; font-variant-numeric: tabular-nums; }
+  .row div { height: 100%; background: rgba(255,249,236,.12); border-radius: 1vh; } .row i { display: block; height: 100%; background: var(--warn); border-radius: 1vh; transform-origin: left; animation: grow .8s; }
+  .row em { font-style: normal; color: var(--warn); }
+  .notes { display: flex; gap: 2vw; justify-content: center; font-size: 3.8vh; } .notes span { background: var(--stop); padding: .8vh 1.6vw; border-radius: 1.2vh; } .notes span.ok { background: var(--go); color: var(--ink); }
+
+  .in { animation: slam .4s; }
+  #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; } #flash.go { animation: fl .45s; }
+  .conf { position: fixed; top: -4vh; width: 1.6vh; height: 2.8vh; pointer-events: none; animation: fall linear forwards; }
+  #off { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(23,20,31,.92); font-size: 5vh; }
+  [hidden] { display: none !important; }
+  @keyframes slam { 0% { transform: scale(1.6); opacity: 0; } 70% { transform: scale(.96); opacity: 1; } }
+  @keyframes pop { 50% { transform: scale(1.18); } }
+  @keyframes grow { from { transform: scaleX(0); } }
+  @keyframes shake { 25% { transform: translateX(-1vh); } 75% { transform: translateX(1vh); } }
+  @keyframes tag { 0% { opacity: 0; } 15%, 70% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes fl { from { opacity: .9; } }
+  @keyframes fall { to { transform: translateY(112vh) rotate(720deg); } }
+</style>
+</head>
+<body>
+<main id="main"></main><div id="foot"></div><div id="flash"></div><div id="off" hidden>和伺服器斷線了，正在重新連線…</div>
+<script>
+const $ = id => document.getElementById(id);
+let ui = 0, S = { ph: '' }, ws, view = '', pressed = {}, blindAt = 0, last10 = false, countT = [];
+
+/* ============================ 音效 ============================ */
+let ac, out, music, wet, noiseBuf, muted = false;
+function audio() {
+  if (ac) { ac.resume(); return; }
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5;
+    out = ac.createGain(); out.gain.value = muted ? 0 : .9; out.connect(comp).connect(ac.destination);
+    music = ac.createGain(); music.connect(out);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const ir = ac.createBuffer(2, ac.sampleRate * 2.4, ac.sampleRate); for (let c = 0; c < 2; c++) { const x = ir.getChannelData(c); for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / x.length, 3); }
+    const cv = ac.createConvolver(); cv.buffer = ir; wet = ac.createGain(); wet.gain.value = .5; wet.connect(cv).connect(out);
+  } catch (e) { ac = null; }
+}
+function osc(f, t, d, o = {}) {           // f 起音高；o.to 滑到哪；o.type 波形；o.v 音量；o.lp 低通；o.bus 送去哪；o.rev 要不要殘響
+  if (!ac) return; const n = ac.createOscillator(), g = ac.createGain(); n.type = o.type || 'sine'; n.frequency.setValueAtTime(f, t); if (o.to) n.frequency.exponentialRampToValueAtTime(o.to, t + d);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(o.v || .3, t + (o.a || .004)); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  let x = n; if (o.lp) { const l = ac.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = o.lp; l.Q.value = o.q || 1; n.connect(l); x = l; }
+  x.connect(g); g.connect(o.bus || out); if (o.rev) g.connect(wet); n.start(t); n.stop(t + d + .03);
+}
+function noise(t, d, o = {}) {
+  if (!ac) return; const n = ac.createBufferSource(), g = ac.createGain(), l = ac.createBiquadFilter(); n.buffer = noiseBuf; n.loop = true;
+  l.type = o.ft || 'highpass'; l.frequency.setValueAtTime(o.f || 6000, t); if (o.to) l.frequency.exponentialRampToValueAtTime(o.to, t + d); l.Q.value = o.q || .7;
+  if (o.up) { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(o.v || .2, t + d); g.gain.linearRampToValueAtTime(0, t + d + .02); } else { g.gain.setValueAtTime(o.v || .2, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); }
+  n.connect(l).connect(g); g.connect(o.bus || out); if (o.rev) g.connect(wet); n.start(t, Math.random()); n.stop(t + d + .04);
+}
+const now = () => ac ? ac.currentTime + .005 : 0;
+const kick = (t, bus, v = .9) => { osc(150, t, .2, { to: 42, v, bus }); noise(t, .02, { v: .2, bus, f: 2000 }); };
+const heart = (t, v = .9) => { osc(70, t, .16, { to: 38, v, rev: 1 }); osc(60, t + .19, .2, { to: 34, v: v * .75, rev: 1 }); };
+const sfx = {
+  drum: () => { const t = now(); osc(110, t, .5, { to: 36, v: 1, rev: 1 }); osc(523, t, .16, { type: 'square', lp: 1800, v: .22 }); noise(t, .2, { ft: 'lowpass', f: 500, v: .5 }); },
+  go: () => { const t = now(); osc(784, t, .7, { type: 'square', lp: 2600, v: .25, rev: 1 }); osc(392, t, .7, { type: 'sawtooth', lp: 1800, v: .25 }); kick(t); noise(t, .6, { v: .22, f: 3000, rev: 1 }); },
+  warn: s => { const t = now(); osc(440, t, s, { to: 1050, v: .3, a: s * .8, type: 'sawtooth', lp: 2600 }); noise(t, s, { up: 1, ft: 'bandpass', f: 500, to: 5000, q: 2, v: .4 }); for (let i = 0; i < s / .125; i++) osc(1760, t + i * .125, .05, { type: 'square', v: .13 }); },
+  stop: () => { const t = now(); osc(147, t, 1.5, { to: 36, type: 'sawtooth', lp: 900, v: .8, rev: 1 }); osc(155, t, 1.5, { to: 37, type: 'sawtooth', lp: 700, v: .6 }); osc(80, t, 1.1, { to: 28, v: 1 }); noise(t, .5, { ft: 'lowpass', f: 1400, to: 90, v: .8, rev: 1 }); },
+  foul: () => { const t = now(); for (let i = 0; i < 5; i++) osc(i % 2 ? 420 : 610, t + i * .085, .09, { type: 'sawtooth', lp: 3200, v: .3 }); },
+  finish: () => { const t = now(); [523, 659, 784, 1047, 1319].forEach((f, i) => osc(f, t + i * .075, .4, { type: 'triangle', v: .4, rev: 1 })); noise(t, .8, { v: .18, f: 4000, rev: 1 }); },
+  siren: () => { const t = now(); for (let i = 0; i < 3; i++) osc(500, t + i * .36, .36, { to: 1100, type: 'sawtooth', lp: 2200, v: .28 }); },
+  horn: () => { const t = now(); [147, 175, 220, 294].forEach(f => { osc(f, t, 1.4, { type: 'sawtooth', lp: 1600, v: .22, a: .02, rev: 1 }); }); kick(t); noise(t, .7, { v: .2, f: 3000, rev: 1 }); },
+  press: () => { const t = now(); osc(1250, t, .3, { to: 620, type: 'triangle', v: .25, rev: 1 }); },
+  tick: (hi) => { osc(hi ? 2100 : 1500, now(), .05, { type: 'square', v: .22, rev: 1 }); },
+  roll: d => { const t = now(); for (let x = 0; x < d; x += .055) noise(t + x, .07, { ft: 'bandpass', f: 260, q: .8, v: .12 + .4 * x / d }); },
+  win: () => { const t = now(), q = .234; [[392, 0], [392, .5], [392, 1], [523, 1.5], [659, 3], [587, 4], [659, 4.5], [784, 5.5]].forEach(([f, b], i) => { [1, 1.006, .5].forEach(k => osc(f * k, t + b * q, i > 6 ? 1.8 : .34, { type: 'sawtooth', lp: 3000, v: .2, rev: 1 })); kick(t + b * q); }); noise(t + 5.5 * q, 2.6, { v: .25, f: 2500, rev: 1 }); }
+};
+/* 配樂：綠燈時越跑越快，紅燈瞬間切掉只剩心跳 */
+const seq = { mode: '', step: 0, at: 0 };
+function mode(m) {
+  if (!ac) return; seq.mode = m; seq.at = Math.max(seq.at && m === 'run' && seq.keep ? seq.at : 0, now() + .02);
+  music.gain.cancelScheduledValues(now()); music.gain.setTargetAtTime(m === 'run' ? 1.3 : 0, now(), .012); if (m !== 'run') seq.step = 0;
+}
+const lead = () => S.prog ? Math.max(0, ...S.prog) : 0;
+const BASS = [0, 0, 12, 0, 0, 13, 0, 12, 0, 0, 12, 0, 1, 0, 13, 1];
+setInterval(() => {
+  if (!ac || !seq.mode) return;
+  if (seq.at < ac.currentTime - .5) seq.at = now();
+  while (seq.at < ac.currentTime + .12) {
+    const t = seq.at, i = seq.step++ % 16;
+    if (seq.mode === 'run') {
+      const L = lead(), bpm = 132 + L * .34 + (S.mult > 1 ? 14 : 0) + (last10 ? 14 : 0), up = (L > 45 ? 1 : 0) + (L > 75 ? 2 : 0) + (last10 ? Math.max(0, 5 - Math.ceil(S.left / 2)) : 0);
+      const root = 36.7 * Math.pow(2, up / 12), nt = root * 2 * Math.pow(2, BASS[i] / 12);
+      if (i % 4 === 0) kick(t, music, .8);
+      if (i % 8 === 4) noise(t, .13, { ft: 'bandpass', f: 1800, v: .4, bus: music });
+      noise(t, i % 4 === 2 ? .09 : .03, { v: i % 4 === 2 ? .16 : .07, f: 8000, bus: music });
+      osc(nt, t, .11, { type: 'sawtooth', lp: 500 + L * 18, q: 7, v: .34, bus: music });
+      if (L > 30 || last10) osc(nt * (i % 3 ? 6 : 8), t, .08, { type: 'square', lp: 2400, v: .07 + L * .0006, bus: music });
+      if (last10 && i % 4 === 0) osc(1900, t, .04, { type: 'square', v: .2, bus: music });
+      seq.at += 15 / bpm;
+    } else if (seq.mode === 'heart') { heart(t, .8); if (seq.step > 1) osc(1180, t, .5, { v: .035, rev: 1 }); seq.at += last10 ? .5 : .74; }
+    else if (seq.mode === 'liar') {           // 心跳十秒：故意忽快忽慢，騙大家數錯
+      const el = (performance.now() - blindAt) / 1000; heart(t, .85); if (Math.random() < .6) osc(1500, t, .05, { type: 'square', v: .13, rev: 1 }); osc(55, t, 1.4, { type: 'sawtooth', lp: 200, v: .16, a: .4 });
+      seq.at += (el % 5 < 2.5 ? .5 : 1.25) + Math.random() * .25;
+    } else break;
+  }
+}, 30);
+
+/* ============================ 連線 ============================ */
+function connect() {
+  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws' + location.search);
+  ws.onopen = () => { $('off').hidden = true; };
+  ws.onmessage = e => on(JSON.parse(e.data));
+  ws.onclose = () => { $('off').hidden = false; mode(''); setTimeout(connect, 800); };
+}
+const cmd = t => ws && ws.readyState === 1 && ws.send(JSON.stringify({ t }));
+function on(m) {
+  if (m.t === 's') { const was = S.ph, wr = S.reveal; Object.assign(S, m); if (was !== S.ph) enter(was); else if (S.ph === 'final' && wr !== S.reveal) view = ''; draw(); }
+  if (m.t === 'light') light(m.l);
+  if (m.t === 'blind') { blindAt = performance.now(); pressed = {}; tickBlind(); }
+  if (m.t === 'ev') ev(m);
+}
+function enter() {
+  view = ''; countT.forEach(clearTimeout); countT = [];
+  if (S.ph !== 'play') { document.body.className = ''; mode(''); last10 = false; }
+  if (S.ph === 'intro') sfx.horn();
+  if (S.ph === 'count') { pressed = {}; [0, 1, 2].forEach(n => countT.push(setTimeout(() => { $('main').innerHTML = `<div class="h2">${S.type === 'race' ? '手指放好' : '看好時鐘'}</div><div class="clock in">${3 - n}</div>`; sfx.drum(); }, n * 1000))); }
+  if (S.ph === 'result') { sfx.horn(); }
+  if (S.ph === 'final') { sfx.roll(2.2); }
+}
+function flash() { const f = $('flash'); f.className = ''; void f.offsetWidth; f.className = 'go'; }
+let firstGreen = true;
+function light(l) {
+  S.light = l; document.body.className = l;
+  if (l === 'green') { if (seq.mode !== 'run') sfx.go(); mode('run'); }
+  if (l === 'yellow') sfx.warn(S.mult > 1 ? .45 : .8);
+  if (l === 'red') { mode('heart'); seq.at = now() + .7; sfx.stop(); flash(); }
+  const c = document.querySelector('.cmd'); if (c) c.textContent = CMD[l];
+}
+const CMD = { green: '衝！', yellow: '小心…', red: '停！不准碰', '': '' };
+function ev(m) {
+  if (m.k === 'foul') {
+    sfx.foul(); const L = $('l' + m.team); if (!L) return;
+    L.classList.remove('bad'); void L.offsetWidth; L.classList.add('bad'); setTimeout(() => L.classList.remove('bad'), 700);
+    const old = L.querySelector('.tag'); const n = m.n + (old ? +old.dataset.n : 0); if (old) old.remove();
+    const g = document.createElement('div'); g.className = 'tag'; g.dataset.n = n; g.textContent = n + ' 人亂動'; const x = S.prog[m.team];
+    if (x > 60) g.style.right = `calc(${100 - x}% + 8vh)`; else g.style.left = `calc(${x}% + 9vh)`;
+    L.querySelector('.track').append(g); setTimeout(() => g.remove(), 1300);
+  }
+  if (m.k === 'finish') { sfx.finish(); }
+  if (m.k === 'last10') { last10 = true; sfx.siren(); }
+  if (m.k === 'press') { pressed[m.team] = (pressed[m.team] || 0) + 1; sfx.press(); const e = $('c' + m.team); if (e) { e.querySelector('b').textContent = `${pressed[m.team]}/${S.size[m.team]}`; e.classList.remove('hit'); void e.offsetWidth; e.classList.add('hit'); } }
+}
+
+/* ============================ 畫面 ============================ */
+const svg = rows => { const n = rows.length; let d = ''; rows.forEach((r, y) => [...r].forEach((c, x) => { if (c === '1') d += `M${x + 2} ${y + 2}h1v1h-1z`; })); return `<svg viewBox="0 0 ${n + 4} ${n + 4}" shape-rendering="crispEdges"><path d="${d}"/></svg>`; };
+const F = $('foot');
+function draw() {
+  const M = $('main'), p = S.ph;
+  if (p === 'lobby') {
+    const u = S.urls && S.urls[ui % S.urls.length], n = S.size.reduce((a, b) => a + b, 0);
+    M.innerHTML = `<div class="lobby"><div class="qr">${u ? svg(u.qr) : '<div style="width:62vh;height:62vh;display:grid;place-items:center;color:#17141F;font-size:4vh">正在準備網址…<br>約 1～2 分鐘</div>'}</div>
+      <div class="side"><div class="h2">拿手機掃我進場</div><div class="h3">${u && u.how === 'wifi' ? '手機要先連上同一個 Wi-Fi' : '用自己的網路就可以'}</div><div class="url">${u ? u.url : ''}</div>
+      <div class="seats">${S.size.slice(1).map((x, i) => `<div class="seat ${x ? 'on' : ''}">${i + 1} 桌<b>${x}</b></div>`).join('')}</div><div class="h3">已進場 ${n} 人</div></div></div>`;
+    F.textContent = '空白鍵：開始　T：試聲音　F：全螢幕　M：靜音' + (S.urls && S.urls.length > 1 ? '　W：手機連不上就換一個網址' : ''); return;
+  }
+  if (p === 'intro') { if (view !== 'i' + S.st) { view = 'i' + S.st; M.innerHTML = `<div class="h3">第 ${S.st + 1} 關${S.mult > 1 ? '　分數雙倍' : ''}</div><div class="h1 in">${S.name}</div><ol>${S.rules.map(r => `<li>${r}</li>`).join('')}</ol>`; } F.textContent = '念完規則，按空白鍵倒數開始'; return; }
+  if (p === 'count') { F.textContent = 'R：這關重來'; return; }
+  if (p === 'play') { F.textContent = 'R：這關重來　M：靜音'; return S.type === 'race' ? drawRace() : drawBlind(); }
+  if (p === 'result') {
+    if (view === 'r' + S.st) return; view = 'r' + S.st; const L = [...S.on].sort((a, b) => S.tot[b] - S.tot[a] || a - b), mx = Math.max(1, ...S.tot), d = S.detail || {}, sec = m => (m / 1000).toFixed(2) + ' 秒';
+    const notes = S.type === 'race' ? (d.foul ? `<span>最會害人：第 ${d.foul.team} 桌，亂動 ${d.foul.n} 次</span>` : '') : (d.best ? `<span class="ok">全場最準：第 ${d.best.team} 桌，${sec(d.best.ms)}</span>` : '') + (d.worst && d.worst.e > 1000 ? `<span>最離譜：第 ${d.worst.team} 桌，${sec(d.worst.ms)}</span>` : '');
+    M.innerHTML = `<div class="h2">${S.name}　這關第一：第 ${d.order && d.order[0] || '－'} 桌</div>${notes ? `<div class="notes">${notes}</div>` : ''}<div class="rank">${L.map(t => `<div class="row"><span>${t} 桌</span><div><i style="width:${S.tot[t] / mx * 100}%"></i></div><span>${S.tot[t]}</span><em>+${S.gain[t]}</em></div>`).join('')}</div>`;
+    F.textContent = S.st < S.last ? '空白鍵：下一關　R：這關重來（會收回這關的分數）' : '空白鍵：頒獎　R：這關重來（會收回這關的分數）'; return;
+  }
+  if (p === 'final') {
+    if (view === 'f' + S.reveal) return; view = 'f' + S.reveal;
+    const R = [...new Set(S.on.map(t => S.tot[t]))].sort((a, b) => b - a).slice(0, 3), at = R.length - S.reveal;
+    if (!S.reveal) { M.innerHTML = '<div class="h1 in">結果揭曉</div>'; F.textContent = '空白鍵：從第三名開始公布'; return; }
+    const g = S.on.filter(t => S.tot[t] === R[at]), txt = '第 ' + g.join('、') + ' 桌';
+    M.innerHTML = `<div class="h2">${['冠軍', '第二名', '第三名'][at]}</div><div class="in" style="line-height:1.1;font-size:min(${at ? 24 : 34}vh, ${90 / txt.length}vw)">${txt}</div><div class="h3">${R[at]} 分</div>`;
+    if (at) { sfx.finish(); countT.push(setTimeout(() => sfx.roll(1.6), 900)); F.textContent = '空白鍵：公布下一個'; }
+    else { sfx.win(); flash(); conf(); F.textContent = '結束！Home：回到進場畫面，重新開始'; }
+  }
+}
+function drawRace() {
+  if (view !== 'race' + S.on.join()) {
+    view = 'race' + S.on.join(); $('main').innerHTML = `<div class="race"><div class="top"><div class="cmd">${CMD[S.light] || ''}</div><div class="clk"></div></div><div class="lanes" style="--n:${Math.max(1, S.on.length)}">${S.on.map(t =>
+      `<div class="lane" id="l${t}"><span>${t} 桌</span><div class="track"><div class="fill"></div><div class="run">${t}</div></div><span class="pl"></span></div>`).join('')}</div></div>`;
+    document.body.className = S.light;
+  }
+  const best = lead();
+  S.on.forEach(t => { const L = $('l' + t), x = S.prog[t], k = S.done.indexOf(t); if (!L) return;
+    L.querySelector('.run').style.left = `calc((100% - 7vh) * ${x / 100})`; L.querySelector('.fill').style.transform = `scaleX(${x / 100})`;
+    L.classList.toggle('first', x > 0 && (k === 0 || (!S.done.length && x === best)));
+    L.querySelector('.pl').textContent = k >= 0 ? '第' + (k + 1) : Math.round(x) + '%'; });
+  document.querySelector('.clk').textContent = S.done.length || S.left <= 10 ? '剩 ' + Math.ceil(S.left) : '';
+}
+function drawBlind() {
+  if (view === 'blind') return; view = 'blind';
+  $('main').innerHTML = `<div class="chips">${S.on.map(t => `<div class="seat" id="c${t}">${t} 桌<b>0/${S.size[t]}</b></div>`).join('')}</div><div class="clock" id="ck">0.0</div><div class="h2" id="cm">時鐘快要消失了</div>`;
+}
+let lastSec = -1;
+function tickBlind() {
+  if (S.ph !== 'play' || S.type !== 'blind') return; const s = (performance.now() - blindAt) / 1000, k = $('ck');
+  if (k) {
+    if (s < S.show) { k.textContent = s.toFixed(1); if (Math.floor(s) !== lastSec) { lastSec = Math.floor(s); sfx.tick(1); } }
+    else if (k.textContent !== '？') { k.textContent = '？'; lastSec = -1; $('cm').textContent = '覺得到 10 秒就按手機'; document.body.className = 'red'; sfx.stop(); mode('liar'); seq.at = now() + .6; }
+  }
+  requestAnimationFrame(tickBlind);
+}
+function conf() { const C = ['#FFC52E', '#E3142E', '#00B85C', '#FFF9EC']; for (let n = 0; n < 110; n++) { const e = document.createElement('div'); e.className = 'conf'; e.style.cssText = `left:${Math.random() * 100}vw;background:${C[n % 4]};animation-duration:${2.4 + Math.random() * 2.6}s;animation-delay:${Math.random() * 1.4}s`; e.onanimationend = () => e.remove(); document.body.append(e); } }
+
+/* ============================ 操作 ============================ */
+let lastKey = 0;
+const swapUrl = () => { ui++; draw(); };
+addEventListener('keydown', e => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; audio();
+  if ([' ', 'Enter', 'ArrowRight', 'PageDown'].includes(e.key)) { e.preventDefault(); if (Date.now() - lastKey < 400) return; lastKey = Date.now(); if (S.ph === 'lobby' && !S.on.length) { F.textContent = '還沒有人進場'; return; } return cmd('next'); }
+  if (e.code === 'KeyR') { if (confirm('這一關要重來嗎？')) cmd('redo'); }
+  if (e.code === 'KeyM') { muted = !muted; if (out) out.gain.value = muted ? 0 : .9; F.textContent = muted ? '已靜音，再按 M 打開' : '聲音已打開'; }
+  if (e.code === 'KeyF') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
+  if (e.code === 'KeyT' && S.ph === 'lobby') { sfx.go(); setTimeout(() => sfx.warn(.8), 900); setTimeout(() => sfx.stop(), 1700); }
+  if (e.code === 'KeyW' && S.ph === 'lobby') swapUrl();
+  if (e.key === 'Home') { if (S.ph !== 'lobby' && confirm('要回到進場畫面嗎？所有分數會清掉')) cmd('reset'); }
+});
+addEventListener('pointerdown', audio);
+connect();
+</script>
+</body>
+</html>

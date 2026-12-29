@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>尾牙大對決</title>
+<style>
+  :root { --ink: #17141F; --paper: #FFF9EC; --go: #00B85C; --warn: #FFC52E; --stop: #E3142E; }
+  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  body { font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; font-weight: 800; background: var(--ink); color: var(--paper);
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none;
+    height: 100dvh; display: flex; flex-direction: column; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  button { font: inherit; color: inherit; border: 0; background: none; touch-action: manipulation; }
+  [hidden] { display: none !important; }
+
+  #pick { flex: 1; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  #pick h1 { font-size: 30px; text-align: center; padding: 6px 0; }
+  #grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-height: 0; }
+  #grid button { background: var(--paper); color: var(--ink); border-radius: 16px; font-size: 30px; }
+  #grid button:active { background: var(--warn); }
+
+  #game { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  #head { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px 6px; font-size: 20px; }
+  #head button { font-size: 15px; padding: 8px 12px; border-radius: 10px; background: rgba(255,249,236,.16); }
+  #board { padding: 0 16px 10px; display: grid; gap: 4px; }
+  .r { display: grid; grid-template-columns: 46px 1fr 44px; gap: 8px; align-items: center; font-size: 14px; height: 18px; opacity: .72; font-variant-numeric: tabular-nums; }
+  .r.me { opacity: 1; color: var(--warn); }
+  .r div { height: 100%; background: rgba(255,249,236,.14); border-radius: 5px; overflow: hidden; }
+  .r i { display: block; height: 100%; background: currentColor; transform-origin: left; transition: transform .3s linear; }
+  .r span:last-child { text-align: right; }
+
+  #pad { flex: 1; min-height: 0; margin: 0 12px 12px; border-radius: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 8px; text-align: center; padding: 14px; background: rgba(255,249,236,.1); touch-action: none; }
+  #pad b { font-size: min(27vw, 17dvh); line-height: 1.08; pointer-events: none; }
+  #pad b.s { font-size: min(13vw, 9dvh); }
+  #pad span { font-size: 21px; line-height: 1.4; pointer-events: none; }
+  #pad.go { background: var(--go); color: var(--ink); }
+  #pad.go.hit { background: #35E388; }
+  #pad.warn { background: var(--warn); color: var(--ink); }
+  #pad.stop { background: var(--stop); color: var(--paper); }
+  #pad.gold { background: var(--warn); color: var(--ink); }
+  body.foul { background: var(--stop); }
+  body.foul #pad { background: var(--paper); color: var(--stop); animation: shake .09s linear 6; }
+  @keyframes shake { 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+  #net { position: fixed; inset: auto 0 0; padding: 12px; text-align: center; background: var(--stop); color: #fff; font-size: 17px; }
+</style>
+</head>
+<body>
+<section id="pick"><h1>你坐第幾桌？</h1><div id="grid"></div></section>
+<section id="game" hidden>
+  <div id="head"><span id="team"></span><button id="change">換桌</button></div>
+  <div id="board"></div>
+  <div id="pad"></div>
+</section>
+<div id="net" hidden>連線中斷，正在重新連線…</div>
+<script>
+const $ = id => document.getElementById(id);
+const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+let pid = store.get('wy-pid'); if (!pid) { pid = Date.now().toString(36) + Math.random().toString(36).slice(2, 12); store.set('wy-pid', pid); }
+let team = 0, S = null, ws, retry = 400, light = '', redAt = 0, grace = 400, pend = 0, fouled = false, foulT = 0, blind = null, mine = null, shown = '';
+
+/* ---------- 聲音與震動 ---------- */
+let ac;
+function unlock() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {} wake(); }
+function beep(f, d, type, v, at = 0) { if (!ac) return; const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); }
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+let lock; async function wake() { try { if (!lock || lock.released) lock = await navigator.wakeLock.request('screen'); } catch (e) {} }
+
+/* ---------- 連線 ---------- */
+function connect() {
+  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+  ws.onopen = () => { retry = 400; $('net').hidden = true; if (team) send({ t: 'join', team, pid }); };
+  ws.onmessage = e => on(JSON.parse(e.data));
+  ws.onclose = () => { $('net').hidden = false; light = ''; setTimeout(again, retry); retry = Math.min(3000, retry * 1.6); };
+}
+const again = () => { if (ws.readyState > 1 && !document.hidden) connect(); };       // 藏起來的分頁不搶連線
+const send = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { wake(); if (ac) ac.resume(); again(); } });
+
+function on(m) {
+  if (m.t === 's') {
+    const was = S && S.ph; S = m;
+    if (m.ph !== 'play') { light = ''; if (m.ph !== 'result') { blind = null; mine = null; } }
+    else if (m.type === 'race' && m.light !== light) setLight(m.light);      // 漏接訊息時補上
+    if (was !== m.ph && m.ph === 'count') buzz(60);
+    draw();
+  }
+  if (m.t === 'light') { grace = m.grace; setLight(m.l); draw(); }
+  if (m.t === 'blind') { blind = { t0: performance.now(), target: m.target, show: m.show, ms: null, raf: 1 }; shown = ''; tickBlind(); }
+  if (m.t === 'late' && !blind) { blind = { late: true }; draw(); }
+  if (m.t === 'mine') { mine = m.ms; shown = ''; draw(); }
+  if (m.t === 'ev' && m.k === 'finish' && m.team === team) buzz([80, 60, 80, 60, 200]);
+}
+function setLight(l) {
+  if (l === light) return;
+  if (l === 'red') { flush(); redAt = performance.now(); fouled = false; }
+  if (l === 'green') endFoul();
+  light = l;
+}
+function flush() { if (pend) { send({ t: 'tap', n: pend }); pend = 0; } }
+setInterval(flush, 150);
+
+/* ---------- 按 ---------- */
+$('pad').addEventListener('pointerdown', e => {
+  e.preventDefault(); unlock(); if (!S || S.ph !== 'play') return;
+  if (S.type === 'blind') {
+    if (!blind || blind.late || blind.ms != null) return;
+    const ms = performance.now() - blind.t0; if (ms < blind.show * 1000) return;      // 時鐘還在跑時不算，免得上一關點太快誤按
+    blind.ms = Math.round(ms); send({ t: 'stop', ms: blind.ms }); buzz(40); beep(520, .15, 'triangle', .3); return drawPad();
+  }
+  if (light === 'red') { if (performance.now() - redAt > grace && !fouled) foul(); return; }
+  if (light === 'green' || light === 'yellow') {
+    pend++; beep(300 + Math.random() * 60, .04, 'square', .05);
+    const c = $('pad').classList; c.add('hit'); setTimeout(() => c.remove('hit'), 50);
+  }
+});
+function foul() {
+  fouled = true; send({ t: 'foul' }); document.body.classList.add('foul'); buzz([300, 80, 300]);
+  for (let i = 0; i < 8; i++) beep(i % 2 ? 420 : 620, .11, 'sawtooth', .6, i * .1);
+  shown = ''; drawPad(); clearTimeout(foulT); foulT = setTimeout(endFoul, 1100);
+}
+function endFoul() { if (document.body.classList.contains('foul')) { document.body.classList.remove('foul'); shown = ''; drawPad(); } }
+['touchmove', 'gesturestart', 'dblclick', 'contextmenu'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
+
+/* ---------- 畫面 ---------- */
+function setPad(cls, big, sub = '', small) { const k = cls + big + sub; if (k === shown) return; shown = k; $('pad').className = cls; $('pad').innerHTML = `<b class="${small ? 's' : ''}">${big}</b>${sub ? `<span>${sub}</span>` : ''}`; }
+const rankOf = (arr, t) => 1 + S.on.filter(x => arr[x] > arr[t]).length;
+function drawPad() {
+  if (!S || !team) return;
+  if (document.body.classList.contains('foul')) return setPad('', '你害的！', '整桌倒退', true);
+  const p = S.ph;
+  if (p === 'lobby') return setPad('', '進場了', '等主持人開始，螢幕不要關', true);
+  if (p === 'intro') return setPad('', S.name, S.type === 'race' ? '綠燈狂點這裡<br>紅燈千萬不要碰' : '覺得到 10 秒<br>就按這裡', true);
+  if (p === 'count') return setPad('', '預備…', S.type === 'race' ? '手指放好，先不要按' : '看好時鐘', true);
+  if (p === 'result') {
+    if (S.type === 'blind' && mine != null) return setPad('', (mine / 1000).toFixed(2) + ' 秒', `你按的時間<br>你們這關 +${S.gain[team]} 分`, true);
+    return setPad('', '+' + S.gain[team], `總分 ${S.tot[team]}，目前第 ${rankOf(S.tot, team)} 名`);
+  }
+  if (p === 'final') {
+    const R = [...new Set(S.on.map(t => S.tot[t]))].sort((a, b) => b - a), r = R.indexOf(S.tot[team]) + 1, n = Math.min(3, R.length);
+    if (r > 3) return setPad('', `第 ${rankOf(S.tot, team)} 名`, '看大螢幕，前三名要公布了', true);
+    if (r < n - S.reveal + 1) return setPad('', '看大螢幕', '要公布了…', true);
+    if (r === 1 && shown.indexOf('冠軍') < 0) buzz([100, 50, 100, 50, 400]);
+    return setPad(r === 1 ? 'gold' : '', r === 1 ? '冠軍！' : `第 ${r} 名`, `${S.tot[team]} 分`, r !== 1);
+  }
+  if (S.type === 'blind') return;
+  if (S.done.includes(team)) return setPad('gold', '到了！', `第 ${S.done.indexOf(team) + 1} 個衝線`, true);
+  if (light === 'green') return setPad('go', '衝！', '狂點這裡');
+  if (light === 'yellow') return setPad('warn', '小心', '隨時會停');
+  if (light === 'red') return setPad('stop', '停！', '不准碰');
+  setPad('', '預備…', '', true);
+}
+function tickBlind() {
+  if (!blind || !S || S.ph !== 'play' || S.type !== 'blind') { if (blind && !blind.late && S && S.ph === 'count') requestAnimationFrame(tickBlind); return; }
+  if (blind.late) return setPad('', '這關先看', '幫同桌加油', true);
+  if (blind.ms != null) return setPad('', '按了', '等大家都按完', true);
+  const s = (performance.now() - blind.t0) / 1000;
+  if (s < blind.show) setPad('go', s.toFixed(1), '時鐘快要消失了'); else setPad('stop', '？', '覺得到 10 秒就按');
+  requestAnimationFrame(tickBlind);
+}
+function draw() {
+  $('pick').hidden = !!team; $('game').hidden = !team; if (!S || !team) return;
+  $('change').hidden = S.ph !== 'lobby';
+  const race = S.type === 'race' && (S.ph === 'play' || S.ph === 'count'), v = race ? S.prog : S.tot, mx = race ? 100 : Math.max(1, ...S.on.map(t => v[t]));
+  $('team').textContent = `第 ${team} 桌` + (S.ph === 'play' && race ? `　現在第 ${rankOf(S.prog, team)} 名` : S.ph === 'lobby' ? '' : `　${S.tot[team]} 分`);
+  const hide = S.ph === 'final' || S.ph === 'lobby';
+  const B = $('board'); const key = hide ? '' : S.on.join() + team;
+  if (B.dataset.k !== key) { B.dataset.k = key; B.innerHTML = hide ? '' : S.on.map(t => `<div class="r ${t === team ? 'me' : ''}" id="r${t}"><span>${t} 桌</span><div><i></i></div><span></span></div>`).join(''); }
+  if (!hide) S.on.forEach(t => { const e = $('r' + t); if (!e) return; e.querySelector('i').style.transform = `scaleX(${v[t] / mx})`; e.lastChild.textContent = race ? Math.round(v[t]) + '%' : v[t]; });
+  if (S.ph === 'play' && S.type === 'blind') { if (blind && !blind.raf) { blind.raf = 1; tickBlind(); } else if (!blind) setPad('', '這關先看', '幫同桌加油', true); return; }
+  drawPad();
+}
+$('grid').innerHTML = Array.from({ length: 10 }, (_, i) => `<button data-t="${i + 1}">第 ${i + 1} 桌</button>`).join('');
+$('grid').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; unlock(); team = +b.dataset.t; store.set('wy-team', team); shown = ''; send({ t: 'join', team, pid }); draw(); };
+$('change').onclick = () => { team = 0; draw(); };
+team = +store.get('wy-team') || 0; if (team < 1 || team > 10) team = 0;
+draw(); connect();
+</script>
+</body>
+</html>

@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>全桌默契大考驗</title>
+<style>
+  :root {
+    --ink: #17141F;
+    --paper: #FFF9EC;
+    --bg: #FFC52E;
+    --deep: #B87900;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: "Noto Sans TC", "Microsoft JhengHei UI", "Microsoft JhengHei", "PingFang TC", sans-serif;
+    font-weight: 900;
+    color: var(--ink);
+    background: var(--bg);
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    transition: background .35s;
+    user-select: none;
+  }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+  button:focus-visible { outline: .5vh solid var(--ink); outline-offset: .4vh; }
+
+  /* 上方：各桌分數 */
+  #strip { display: flex; gap: .8vw; padding: 1.8vh 1.6vw 0; min-height: 13vh; }
+  #strip:empty { visibility: hidden; }
+  .chip {
+    flex: 1; min-width: 0; height: 11vh; border-radius: 1.4vh;
+    background: rgba(23,20,31,.14);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    line-height: 1.08; position: relative; cursor: default;
+  }
+  .chip small { font-size: 2.6vh; font-weight: 700; }
+  .chip b { font-size: 5vh; font-variant-numeric: tabular-nums; }
+  .chip.can { cursor: pointer; background: rgba(23,20,31,.24); }
+  .chip.on { background: var(--ink); color: var(--paper); animation: pop .3s; }
+  .chip.dim { opacity: .35; }
+
+  /* 中間 */
+  #main {
+    padding: 1.5vh 3vw; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; gap: 2.4vh; min-height: 0;
+  }
+  #main.top { justify-content: flex-start; }
+  .kicker { font-size: 4vh; font-weight: 700; }
+  .big { line-height: 1.12; text-wrap: balance; }
+  .shout { font-size: 11vh; line-height: 1.1; }
+  .sub { font-size: 5vh; font-weight: 700; line-height: 1.35; text-wrap: balance; }
+  .num { font-size: 50vh; line-height: .95; animation: slam .45s; font-variant-numeric: tabular-nums; }
+
+  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 2vh 2vw; width: 100%; max-width: 160vh; }
+  .opt {
+    display: flex; align-items: center; gap: 2vw; text-align: left;
+    background: var(--paper); border-radius: 2.4vh; padding: 1.4vh 2.4vw; height: 17vh;
+    font-size: 7vh; line-height: 1.1; cursor: default; transition: opacity .2s, transform .2s;
+  }
+  .opt i { font-style: normal; font-size: 12vh; line-height: 1; color: var(--deep); min-width: 1ch; }
+  .opt.win { background: var(--ink); color: var(--paper); transform: scale(1.03); }
+  .opt.win i { color: var(--bg); }
+  .opt.lose { opacity: .35; }
+
+  ol.rules { list-style: none; padding: 0; display: grid; gap: 1.6vh; text-align: left; counter-reset: r; }
+  ol.rules li { font-size: 5.6vh; line-height: 1.25; display: flex; gap: 1.6vw; counter-increment: r; }
+  ol.rules li::before { content: counter(r); color: var(--paper); }
+  .twist { background: var(--ink); color: var(--paper); border-radius: 2vh; padding: 1.6vh 2.6vw; font-size: 4.4vh; line-height: 1.3; }
+
+  .bar { width: 100%; max-width: 150vh; height: 3vh; border-radius: 1.5vh; background: rgba(23,20,31,.16); overflow: hidden; }
+  .bar div { height: 100%; background: var(--ink); transform-origin: left; }
+
+  .rank { width: 100%; max-width: 150vh; display: grid; gap: 1vh; }
+  .row { display: grid; grid-template-columns: 16vh 1fr 12vh; align-items: center; font-size: 4.2vh; gap: 1.4vw; height: 5.8vh; }
+  .row span:first-child { text-align: right; }
+  .row span:last-child { text-align: left; font-variant-numeric: tabular-nums; }
+  .row div { background: rgba(23,20,31,.14); border-radius: 1vh; height: 100%; }
+  .row div i { display: block; height: 100%; min-width: 1vh; border-radius: 1vh; background: var(--ink); transform-origin: left; animation: grow .7s; }
+
+  .setup { display: flex; align-items: center; gap: 3vh; font-size: 6vh; }
+  .setup button { width: 11vh; height: 11vh; border-radius: 2vh; background: var(--paper); font-size: 7vh; line-height: 1; }
+  .setup b { font-size: 11vh; min-width: 1.6em; font-variant-numeric: tabular-nums; }
+
+  /* 下方：只給主持人看 */
+  #foot { display: flex; align-items: center; gap: 1.6vw; padding: 0 1.6vw 1.6vh; font-size: 2.3vh; font-weight: 700; }
+  #hint { flex: 1; opacity: .75; line-height: 1.35; }
+  #foot button { background: rgba(23,20,31,.14); border-radius: 1.2vh; padding: 1vh 1.4vw; font-size: 2.3vh; white-space: nowrap; }
+  #foot button#next { background: var(--ink); color: var(--paper); }
+
+  #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+  #flash.go { animation: flash .5s; }
+  .conf { position: fixed; top: -4vh; width: 1.6vh; height: 2.8vh; pointer-events: none; animation: fall linear forwards; }
+
+  @keyframes pop { 0% { transform: scale(.8); } 60% { transform: scale(1.12); } }
+  @keyframes slam { 0% { transform: scale(1.7); opacity: 0; } 70% { transform: scale(.95); opacity: 1; } }
+  @keyframes grow { from { transform: scaleX(0); } }
+  @keyframes flash { from { opacity: .95; } to { opacity: 0; } }
+  @keyframes fall { to { transform: translateY(112vh) rotate(720deg); } }
+  .in { animation: slam .4s; }
+  @media (prefers-reduced-motion: reduce) { *, *::before { animation-duration: .01s !important; transition: none !important; } .conf { display: none; } }
+</style>
+</head>
+<body>
+<div id="strip"></div>
+<main id="main"></main>
+<div id="foot">
+  <span id="hint"></span>
+  <button id="swap">換一題 N</button>
+  <button id="back">上一步 ←</button>
+  <button id="next">下一步 空白鍵</button>
+</div>
+<div id="flash"></div>
+
+<script>
+/* ============================================================
+   要改題目，只改這一段。每關前 n 題會用到，後面的是備用題（按 N 換）。
+   ============================================================ */
+const ROUNDS = [
+  {
+    type: 'vote', name: '跟大家一樣', bg: '#FF6B57', deep: '#C42B1A', n: 5, pts: [1], sec: 12,
+    rules: ['四個選一個，同桌先吵 12 秒', '數到三，每桌一個人把手舉高，比 1～4', '跟最多桌一樣，得 1 分，平手都算'],
+    twist: '要猜大家會選什麼。全場只有你們這樣選，整桌一起喊「我們就是特別！」',
+    pool: [
+      ['火鍋裡誰最該被趕出去', '芋頭', '香菜', '紅蘿蔔', '番茄'],
+      ['便當打開，看到誰最想翻桌', '三色豆', '海帶', '咖哩', '茄子'],
+      ['鳳梨披薩', '好吃', '還能吃', '不行', '是犯罪'],
+      ['上班最崩潰的瞬間', '沒存檔就當機', '沒咖啡', '忘帶門禁卡', '廁所沒衛生紙'],
+      ['夜市只能留一樣', '鹹酥雞', '臭豆腐', '珍奶', '蚵仔煎'],
+      ['水餃要沾什麼', '醬油加香油', '醬油加醋', '辣椒醬', '什麼都不沾'],
+      ['手機剩多少電會開始慌', '50%', '30%', '20%', '10%'],
+      ['冷氣要開幾度', '23 度', '25 度', '26 度', '28 度'],
+      ['突然放颱風假，第一件事', '繼續睡', '追劇', '買泡麵', '看新聞'],
+      ['最想要哪個超能力', '瞬間移動', '隱形', '暫停時間', '讀心術']
+    ]
+  },
+  {
+    type: 'pose', name: '全桌定格', bg: '#FFC52E', deep: '#B87900', n: 7, pts: [2],
+    rules: ['螢幕出一個詞，不准討論', '數到三，全桌坐著一起比動作，定住', '同桌過半的人比得一樣，得 2 分，左右手也要一樣'],
+    twist: '每題抽一桌重做給大家看，灌水就沒分。主持人說了算！',
+    pool: ['招財貓', '鹹蛋超人', '自由女神', '假裝認真上班', '蚊子在耳邊飛', '暴龍', '中了頭獎',
+      '自拍', '吃到超酸的檸檬', '騎機車等紅燈', '舉重選手', '手機不見了', '拉麵太燙', '打噴嚏的前一秒', '釣到大魚', '外星人打招呼']
+  },
+  {
+    type: 'mime', name: '桌長救命', bg: '#1FC7A8', deep: '#007C68', n: 7, pts: [3], sec: 30,
+    rules: ['每桌派一個桌長，背對螢幕', '其他人看題目，一起比給桌長看，不准出聲', '桌長猜到就舉手，全場最快答對的得 3 分'],
+    twist: '分數從現在開始蓋起來。最後兩題雙倍！',
+    pool: ['吃西瓜', '夾娃娃機', '電風扇', '掃地機器人', '珍珠奶茶', '微波爐', '雲霄飛車',
+      '自動販賣機', '戴隱形眼鏡', '外送員', '企鵝', '影印機卡紙', '跨年煙火', '壽司師傅', '殭屍']
+  }
+];
+
+/* ============================ 以下是程式 ============================ */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const KEY = 'weiya-moqi-v1';
+const FINAL_BG = '#7A5CFF';
+let S = { T: 10, steps: [{ k: 'title' }], i: 0, p: 0 };
+let saved = null, timers = [], raf = 0, lastGo = 0;
+try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.steps && j.steps.length > 1) saved = j; } catch (e) {}
+
+const save = () => { try { if (S.steps.length > 1) localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const cur = () => S.steps[S.i];
+const later = (f, ms) => timers.push(setTimeout(f, ms));
+const stopAll = () => { timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(raf); };
+const tables = () => Array.from({ length: S.T }, (_, n) => n + 1);
+const total = t => S.steps.reduce((a, s) => a + ((s.aw && s.aw[t]) || 0), 0);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ---------- 聲音 ---------- */
+let ac = null;
+function tone(f, d, type = 'square', v = .16, at = 0, f2) {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + .02);
+  } catch (e) {}
+}
+const snd = {
+  tick: () => tone(660, .16),
+  go: () => { tone(330, .7, 'sawtooth', .2); tone(415, .7, 'sawtooth', .2); tone(494, .7, 'sawtooth', .2); },
+  shutter: () => { tone(2400, .05, 'square', .2); tone(1300, .08, 'square', .2, .09); },
+  roll: () => tone(900 + Math.random() * 500, .05, 'square', .1),
+  good: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .2, 'triangle', .3, i * .08)),
+  off: () => tone(300, .12, 'triangle', .2),
+  buzz: () => tone(170, .9, 'sawtooth', .3, 0, 90),
+  soft: () => tone(1000, .05, 'triangle', .14),
+  win: () => [523, 523, 523, 698, 880, 784, 880, 1047].forEach((f, i) => tone(f, .32, 'square', .16, i * .15))
+};
+
+/* ---------- 排流程 ---------- */
+function build(T) {
+  const steps = [{ k: 'title' }];
+  ROUNDS.forEach((R, r) => {
+    steps.push({ k: 'intro', r });
+    const n = Math.min(R.n, R.pool.length), bag = [];
+    while (bag.length < n) bag.push(...shuffle(Array.from({ length: T }, (_, x) => x + 1)));
+    for (let q = 0; q < n; q++)
+      steps.push({ k: 'item', r, q, no: q + 1, of: n, aw: {}, maj: [], pick: bag[q], x: R.type === 'mime' && q >= n - 2 ? 2 : 1 });
+    if (r < ROUNDS.length - 1) steps.push({ k: 'board' });
+  });
+  steps.push({ k: 'final' });
+  return steps;
+}
+
+/* ---------- 每一題的階段 ---------- */
+const PH = { vote: ['show', 'count', 'act', 'score'], pose: ['ready', 'count', 'act', 'score', 'check'], mime: ['ready', 'count', 'act', 'score'] };
+const phase = () => { const s = cur(); return s.k === 'item' ? PH[ROUNDS[s.r].type][S.p] : null; };
+const canScore = () => { const p = phase(); if (!p) return false; const t = ROUNDS[cur().r].type; return p === 'score' || p === 'check' || (t === 'mime' && p === 'act'); };
+function podium() {
+  const tot = tables().map(t => [t, total(t)]);
+  return [...new Set(tot.map(x => x[1]))].sort((a, b) => b - a).slice(0, 3).map(v => ({ v, t: tot.filter(x => x[1] === v).map(x => x[0]) }));
+}
+
+function go() {
+  const s = cur();
+  if (Date.now() - lastGo < 250) return;
+  lastGo = Date.now();
+  if (s.k === 'title') { S = { T: S.T, steps: build(S.T), i: 1, p: 0 }; saved = null; snd.good(); return draw(); }
+  if (s.k === 'item') {
+    if (phase() === 'count') return;
+    if (S.p < PH[ROUNDS[s.r].type].length - 1) { S.p++; return draw(); }
+  }
+  if (s.k === 'final') { if (S.p < podium().length) { S.p++; draw(); } return; }
+  if (S.i < S.steps.length - 1) { S.i++; S.p = 0; draw(); }
+}
+function back() {
+  const s = cur();
+  if (s.k === 'title') return;
+  if (s.k === 'item' && S.p > 0) S.p = S.p === 4 ? 3 : S.p === 3 && ROUNDS[s.r].type !== 'mime' ? 2 : 0;
+  else if (s.k === 'final' && S.p > 0) S.p--;
+  else if (S.i > 1) { S.i--; S.p = cur().k === 'item' ? 3 : 0; }
+  else { saved = S; S = { T: S.T, steps: [{ k: 'title' }], i: 0, p: 0 }; }
+  draw();
+}
+function swap() {
+  const s = cur(); if (s.k !== 'item') return;
+  const len = ROUNDS[s.r].pool.length;
+  const used = S.steps.filter(x => x.k === 'item' && x.r === s.r).map(x => x.q);
+  const deadKey = s.r * 1000 + s.q;
+  S.gone = (S.gone || []).concat(deadKey);
+  let q = -1;
+  for (let n = 0; n < len; n++) if (!used.includes(n) && !S.gone.includes(s.r * 1000 + n)) { q = n; break; }
+  if (q < 0) { S.gone = S.gone.filter(x => x !== deadKey); $('hint').textContent = '這一關沒有備用題了，按「下一步」繼續'; return; }
+  s.q = q; s.aw = {}; s.maj = []; S.p = 0; draw();
+}
+function overtime() {
+  const P = podium(); if (cur().k !== 'final' || S.p < P.length || P[0].t.length < 2) return;
+  const r = ROUNDS.findIndex(R => R.type === 'mime'), used = S.steps.filter(x => x.r === r && x.k === 'item').map(x => x.q);
+  const q = ROUNDS[r].pool.findIndex((_, n) => !used.includes(n) && !(S.gone || []).includes(r * 1000 + n));
+  if (q < 0) return;
+  S.steps.splice(S.i, 0, { k: 'item', r, q, no: 1, of: 1, extra: true, only: P[0].t, aw: {}, maj: [], x: 1 });
+  S.p = 0; draw();
+}
+function award(t) {
+  const s = cur(); if (t < 1 || t > S.T || !canScore()) return;
+  const R = ROUNDS[s.r];
+  if (s.only && !s.only.includes(t)) return;
+  const vals = [0, ...R.pts.map(v => v * s.x)];
+  const v = vals[(vals.indexOf(s.aw[t] || 0) + 1) % vals.length];
+  if (R.type === 'mime' && v) s.aw = {};   // 只有最快的一桌得分
+  if (v) s.aw[t] = v; else delete s.aw[t];
+  v ? snd.good() : snd.off();
+  if (R.type === 'mime' && phase() === 'act') { S.p = 3; return draw(); }
+  draw(true);
+}
+function majority(n) { const m = cur().maj, i = m.indexOf(n); i < 0 ? m.push(n) : m.splice(i, 1); snd.tick(); draw(true); }
+
+/* ---------- 畫面 ---------- */
+const fit = (txt, max = 30, width = 88) => `font-size:min(${max}vh, ${(width / Math.max([...txt].length, 1)).toFixed(2)}vw)`;
+
+function strip() {
+  const s = cur();
+  if (s.k === 'title' || s.k === 'board' || s.k === 'final' || s.k === 'intro') { $('strip').innerHTML = ''; return; }
+  const R = ROUNDS[s.r], hide = R.type === 'mime', sc = canScore();
+  $('strip').innerHTML = tables().map(t => {
+    const a = s.aw[t], off = s.only && !s.only.includes(t);
+    return `<button class="chip ${sc && !off ? 'can' : ''} ${a ? 'on' : ''} ${off ? 'dim' : ''}" data-t="${t}" tabindex="-1"><small>${t} 桌</small><b>${a ? '+' + a : hide ? '？' : total(t)}</b></button>`;
+  }).join('');
+}
+const tableKeys = () => S.T === 10 ? '1～9、0（第 10 桌）' : `1～${S.T}`;
+
+function draw(quiet) {
+  if (!quiet) stopAll();
+  const s = cur(), M = $('main'), H = $('hint');
+  const R = s.r != null ? ROUNDS[s.r] : null;
+  document.body.style.setProperty('--bg', R ? R.bg : s.k === 'title' ? '#FFC52E' : FINAL_BG);
+  document.body.style.setProperty('--deep', R ? R.deep : '#B87900');
+  document.body.style.color = !R && s.k !== 'title' ? '#FFF9EC' : '';
+  M.className = '';
+  $('swap').hidden = s.k !== 'item';
+  $('back').hidden = s.k === 'title';
+  strip(); save();
+
+  if (s.k === 'title') {
+    M.innerHTML = `<div class="big in" style="font-size:19vh">全桌默契大考驗</div>
+      <div class="setup"><span>今天有</span><button id="less" aria-label="減少一桌">−</button><b>${S.T}</b><button id="more" aria-label="增加一桌">＋</button><span>桌</span></div>`;
+    $('less').onclick = () => setT(-1); $('more').onclick = () => setT(1);
+    H.textContent = '↑↓ 調整桌數，F 全螢幕，空白鍵開始' + (saved ? '。有上次沒玩完的，按 C 接著玩' : '');
+    return;
+  }
+  if (s.k === 'intro') {
+    M.innerHTML = `<div class="kicker">第 ${s.r + 1} 關</div><div class="big in" style="${fit(R.name, 19)}">${esc(R.name)}</div>
+      <ol class="rules">${R.rules.map(x => `<li><span>${esc(x)}</span></li>`).join('')}</ol><div class="twist">${esc(R.twist)}</div>`;
+    H.textContent = '主持人念完規則，按空白鍵開始'; if (!quiet) snd.good(); return;
+  }
+  if (s.k === 'board') {
+    const L = tables().map(t => [t, total(t)]).sort((a, b) => b[1] - a[1] || a[0] - b[0]), mx = Math.max(1, L[0][1]);
+    M.innerHTML = `<div class="shout" style="font-size:8vh">目前排名</div><div class="rank">${L.map(([t, v]) =>
+      `<div class="row"><span>${t} 桌</span><div><i style="width:${v / mx * 100}%;background:var(--paper)"></i></div><span>${v}</span></div>`).join('')}</div>`;
+    H.textContent = '空白鍵：下一關'; if (!quiet) snd.good(); return;
+  }
+  if (s.k === 'final') return drawFinal(quiet);
+
+  const p = phase(), item = R.pool[s.q];
+  const head = s.extra ? `加賽，只有第 ${s.only.join('、')} 桌` : `${R.name}　第 ${s.no} 題，共 ${s.of} 題` + (s.x > 1 ? `　這題 ${R.pts[0] * s.x} 分！` : '');
+
+  if (p === 'count') {
+    H.textContent = '倒數中…';
+    const show = n => {
+      if (R.type === 'mime') M.innerHTML = `<div class="shout">桌長不准回頭</div><div class="num">${n}</div>`;
+      else if (R.type === 'pose') M.innerHTML = `<div class="big" style="${fit(item, 26)}">${esc(item)}</div><div class="num" style="font-size:34vh">${n}</div>`;
+      else M.innerHTML = `<div class="sub">${esc(item[0])}</div><div class="num">${n}</div>`;
+      snd.tick();
+    };
+    show(3); later(() => show(2), 1000); later(() => show(1), 2000);
+    later(() => { S.p++; draw(); }, 3000);
+    return;
+  }
+
+  if (R.type === 'vote') {
+    M.className = 'top';
+    const opts = item.slice(1).map((o, n) => {
+      const w = s.maj.includes(n + 1), c = w ? 'win' : s.maj.length ? 'lose' : '';
+      return `<button class="opt ${c}" data-o="${n + 1}" tabindex="-1"><i>${n + 1}</i><span style="font-size:min(7vh, ${(32 / [...o].length).toFixed(2)}vw)">${esc(o)}</span></button>`;
+    }).join('');
+    M.innerHTML = `<div class="kicker">${p === 'act' ? '比出來，手舉高！' : esc(head)}</div><div class="big" style="${fit(item[0], 12)}">${esc(item[0])}</div><div class="opts">${opts}</div>` + (p === 'show' ? '<div class="bar"><div id="fill"></div></div>' : '');
+    if (p === 'show') { H.textContent = '念題目和選項，讓各桌吵一下。按空白鍵倒數（不用等時間跑完）'; runBar(R.sec, () => { snd.good(); H.textContent = '時間到，按空白鍵倒數'; }); }
+    if (p === 'act') { H.textContent = '逐個問「選 1 的舉手」數桌數，把最多的按 1～4 標出來（平手按兩個），再按空白鍵'; if (!quiet) { snd.go(); $('flash').className = ''; void $('flash').offsetWidth; $('flash').className = 'go'; } }
+    if (p === 'score') H.textContent = `選對的桌按桌號加分：${tableKeys()}，再按一次取消。空白鍵：下一題`;
+    return;
+  }
+
+  if (R.type === 'pose') {
+    if (p === 'ready') {
+      M.innerHTML = `<div class="kicker">${esc(head)}</div><div class="shout in" style="font-size:20vh">手放下</div><div class="sub">題目出來就準備，不准講話</div>`;
+      H.textContent = '等大家安靜，按空白鍵出題（出題後 3 秒就定格）'; return;
+    }
+    if (p === 'act') {
+      M.innerHTML = `<div class="big in" style="font-size:34vh">定格！</div><div class="big" style="${fit(item, 13)}">${esc(item)}</div>`;
+      H.textContent = '請大家定住，看看同桌的人。按空白鍵算分';
+      if (!quiet) { snd.go(); snd.shutter(); $('flash').className = ''; void $('flash').offsetWidth; $('flash').className = 'go'; }
+      return;
+    }
+    if (p === 'score') {
+      M.innerHTML = `<div class="big" style="${fit(item, 14)}">${esc(item)}</div><div class="shout">過半一樣的桌<br>手舉高！</div>`;
+      H.textContent = `舉手的桌按桌號加分：${tableKeys()}，再按一次取消。空白鍵：抽一桌重做`; return;
+    }
+    const put = (t, end) => { M.innerHTML = `<div class="sub">${end ? '抽到你們，再做一次！' : '抽一桌重做'}</div><div class="big ${end && !quiet ? 'in' : ''}" style="font-size:30vh">第 ${t} 桌</div><div class="big" style="${fit(item, 12)}">${esc(item)}</div>`; };
+    const done = () => { put(s.pick, true); H.textContent = `數三二一讓他們重做。沒過半就按桌號取消分數（第 ${s.pick} 桌按 ${s.pick % 10}）。空白鍵：下一題`; };
+    if (quiet) return done();
+    H.textContent = '抽籤中…';
+    for (let n = 0; n < 12; n++) later(() => { put(1 + Math.random() * S.T | 0, false); snd.roll(); }, n * 90);
+    later(() => { done(); snd.good(); }, 1150);
+    return;
+  }
+
+  // mime
+  if (p === 'ready') {
+    M.innerHTML = `<div class="kicker">${esc(head)}</div><div class="shout in" style="font-size:20vh">桌長轉身</div><div class="sub">背對螢幕。每題換人當桌長</div>`;
+    H.textContent = '確認每桌的桌長都背對螢幕，再按空白鍵'; return;
+  }
+  if (p === 'act') {
+    M.innerHTML = `<div class="kicker">一起比給桌長看，不准出聲</div><div class="big in" style="${fit(item, 34)}">${esc(item)}</div><div class="bar"><div id="fill"></div></div>`;
+    H.textContent = `桌長舉手搶答，答對就按桌號：${tableKeys()}。都猜不到按空白鍵`;
+    snd.go(); runBar(R.sec, () => { S.p = 3; draw(); }); return;
+  }
+  const w = Object.keys(s.aw)[0];
+  M.innerHTML = `<div class="kicker">答案</div><div class="big" style="${fit(item, 24)}">${esc(item)}</div><div class="shout in" style="font-size:13vh">${w ? `第 ${w} 桌 +${s.aw[w]}` : '沒人猜到'}</div>`;
+  H.textContent = `按錯桌就直接按對的桌號，同一桌再按一次取消。空白鍵：下一題`;
+  if (!quiet && !w) snd.buzz();
+}
+
+function runBar(sec, end) {
+  const tEnd = performance.now() + sec * 1000; let last = 99;
+  const loop = () => {
+    const left = tEnd - performance.now(), f = $('fill');
+    if (f) f.style.transform = `scaleX(${Math.max(0, left / sec / 1000)})`;
+    if (left <= 0) return end();
+    const n = Math.ceil(left / 1000); if (n !== last) { last = n; n <= 5 ? snd.tick() : snd.soft(); }
+    raf = requestAnimationFrame(loop);
+  };
+  loop();
+}
+
+function drawFinal(quiet) {
+  const P = podium(), M = $('main'), H = $('hint'), names = ['冠軍', '第二名', '第三名'];
+  if (S.p === 0) { M.innerHTML = `<div class="big in" style="font-size:24vh">結果揭曉</div>`; H.textContent = '空白鍵：從第三名開始公布'; if (!quiet) for (let n = 0; n < 14; n++) later(snd.roll, n * 90); return; }
+  const at = P.length - S.p, g = P[at], txt = g.t.length === S.T ? '全部平手' : '第 ' + g.t.join('、') + ' 桌';
+  M.innerHTML = `<div class="shout">${names[at]}</div><div class="big in" style="${fit(txt, at ? 24 : 32, 92)}">${txt}</div><div class="sub">${g.v} 分</div>`;
+  if (at) { H.textContent = '空白鍵：公布下一個'; if (!quiet) snd.good(); return; }
+  H.textContent = g.t.length > 1 ? '冠軍平手：按 B 加賽一題，或宣布並列' : '結束！要重玩就按 Home';
+  if (!quiet) { snd.win(); const C = ['#FFC52E', '#FF6B57', '#1FC7A8', '#FFF9EC'];
+    document.querySelectorAll('.conf').forEach(e => e.remove());
+    for (let n = 0; n < 90; n++) { const e = document.createElement('div'); e.className = 'conf'; e.style.cssText = `left:${Math.random() * 100}vw;background:${C[n % 4]};animation-duration:${2.4 + Math.random() * 2.6}s;animation-delay:${Math.random() * 1.2}s`; e.onanimationend = () => e.remove(); document.body.append(e); } }
+}
+
+/* ---------- 操作 ---------- */
+function setT(d) { S.T = Math.max(2, Math.min(10, S.T + d)); snd.soft(); draw(); }
+function home() { if (cur().k === 'title') return; if (cur().k !== 'final' && !confirm('要回到開頭嗎？（回去後按 C 可以接著玩）')) return; saved = cur().k === 'final' ? null : S; S = { T: S.T, steps: [{ k: 'title' }], i: 0, p: 0 }; draw(); }
+function full() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); }
+
+addEventListener('keydown', e => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key;
+  if ([' ', 'Enter', 'ArrowRight', 'PageDown'].includes(k)) { e.preventDefault(); return go(); }
+  if (['ArrowLeft', 'PageUp'].includes(k)) { e.preventDefault(); return back(); }
+  if (cur().k === 'title' && (k === 'ArrowUp' || k === 'ArrowDown')) { e.preventDefault(); return setT(k === 'ArrowUp' ? 1 : -1); }
+  const c = e.code, d = /^(Digit|Numpad)(\d)$/.exec(c);
+  if (d) {
+    const n = +d[2];
+    if (cur().k === 'item' && ROUNDS[cur().r].type === 'vote' && phase() === 'act') { if (n >= 1 && n <= 4) majority(n); return; }
+    return award(n === 0 ? 10 : n);
+  }
+  if (c === 'KeyC' && cur().k === 'title' && saved) { S = saved; saved = null; if (phase() === 'count') S.p = 0; return draw(); }
+  if (c === 'KeyN') return swap();
+  if (c === 'KeyB') return overtime();
+  if (c === 'KeyF') return full();
+  if (k === 'Home') return home();
+});
+addEventListener('click', e => {
+  const t = e.target.closest('[data-t]'), o = e.target.closest('[data-o]');
+  if (t) award(+t.dataset.t);
+  if (o && phase() === 'act') majority(+o.dataset.o);
+  if (e.target.closest('button')) document.activeElement.blur();
+});
+$('next').onclick = go; $('back').onclick = back; $('swap').onclick = swap;
+draw();
+</script>
+</body>
+</html>
