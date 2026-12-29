@@ -52,6 +52,7 @@
   .row { display: grid; grid-template-columns: 14vh 1fr 11vh 16vh; gap: 1.2vw; align-items: center; height: 5.6vh; font-size: 4.2vh; font-variant-numeric: tabular-nums; }
   .row div { height: 100%; background: rgba(255,249,236,.12); border-radius: 1vh; overflow: hidden; } .row i { display: block; height: 100%; background: rgba(255,249,236,.75); transform-origin: left; animation: grow .7s both cubic-bezier(.2,.8,.3,1); }
   .row em { font-style: normal; color: var(--warn); animation: slam .4s both; white-space: nowrap; } .row.top1 i { background: var(--warn); } .row.top1 span { color: var(--warn); }
+  .full { max-width: none; } .full .row { grid-template-columns: 13vh 9vh 40vh 1fr 9vh 11vh; } .row small { font-size: 3.4vh; font-weight: 700; opacity: .85; white-space: nowrap; } .row .say { text-align: left; }
   .notes { display: flex; gap: 2vw; justify-content: center; font-size: 3.8vh; } .notes span { background: var(--stop); padding: .8vh 1.6vw; border-radius: 1.2vh; } .notes span.ok { background: var(--go); color: var(--ink); }
 
   /* 跟大家一樣 */
@@ -285,8 +286,8 @@ function draw() {
   if (p === 'play') { if (S.type !== 'vote') foot('R：這關重來　M：靜音'); return PLAY[S.type](); }
   if (p === 'result') {
     if (view === 'r' + S.st) return; view = 'r' + S.st; const L = [...S.on].sort((a, b) => S.tot[b] - S.tot[a] || a - b), mx = Math.max(1, ...S.tot), d = S.detail || {}, n = notesOf(d);
-    M.innerHTML = `<div class="h2">${S.name}　這關第一：第 ${nums(d.first)} 桌</div>${n.length ? `<div class="notes">${n.join('')}</div>` : ''}<div class="rank">${L.map((t, i) => { const at = .3 + (L.length - 1 - i) * .17;
-      return `<div class="row ${d.first && d.first.includes(t) ? 'top1' : ''}"><span>${t} 桌</span><div><i style="--a:${(S.tot[t] - S.gain[t]) / mx};--b:${S.tot[t] / mx};animation-delay:${at}s"></i></div><span>${S.tot[t]}</span><em style="animation-delay:${at}s">+${S.gain[t]}</em></div>`; }).join('')}</div>`;
+    M.innerHTML = `<div class="h2">${S.name}　這關第一：第 ${nums(d.first)} 桌</div>${n.length ? `<div class="notes">${n.join('')}</div>` : ''}<div class="rank full">${L.map((t, i) => { const at = .3 + (L.length - 1 - i) * .17;
+      return `<div class="row ${d.first && d.first.includes(t) ? 'top1' : ''}"><span>${t} 桌</span><small>${d.count && d.count[t] != null ? d.count[t] + ' 人' : ''}</small><small class="say">${d.say && d.say[t] || ''}</small><div><i style="--a:${(S.tot[t] - S.gain[t]) / mx};--b:${S.tot[t] / mx};animation-delay:${at}s"></i></div><span>${S.tot[t]}</span><em style="animation-delay:${at}s">+${S.gain[t]}</em></div>`; }).join('')}</div>`;
     wait(() => sfx.score(L.length), .3);
     return foot(S.st < S.last ? '空白鍵：下一關　R：這關重來（會收回這關的分數）' : '空白鍵：頒獎　R：這關重來（會收回這關的分數）');
   }

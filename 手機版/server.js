@@ -27,8 +27,8 @@ const STAGES = [
     rules: ['手機會出現一個字，按它的顏色', '不要管它寫什麼，越後面越快', '全桌平均答對最多的贏'],
     how: '按字的「顏色」<br>不要管它寫什麼字', ready: '看顏色，別看字', try: { n: 4, ms: [3200, 2600] } },
   { type: 'order', name: '由小到大', mult: 1, sec: 50, max: 50, lock: 1.5, skip: 6,         // skip 幾秒沒人按就跳過
-    rules: ['每人手機拿到一個號碼', '全桌開口喊，從最小的開始照順序按', '按對加 1，按錯全桌停 1.5 秒'],
-    how: '你會拿到一個號碼<br>全桌從最小的開始照順序按', ready: '先看自己的號碼，再開口喊', try: { sec: 20 } },
+    rules: ['每輪每桌發一樣多個號碼，大家輪流拿', '全桌開口喊，從最小的開始照順序按', '按對加 1，按錯全桌停 1.5 秒'],
+    how: '拿到號碼就大聲喊<br>全桌從最小的開始照順序按', ready: '先看自己的號碼，再開口喊', try: { sec: 20 } },
   { type: 'blind', name: '心跳十秒', mult: 1, target: 10, show: 3,
     rules: ['時鐘跑 3 秒就消失', '自己在心裡數，覺得到 10 秒就按', '每人差幾秒，全桌平均，最準的桌第一名'],
     how: '覺得到 10 秒就按這裡<br>全桌平均最準的贏', ready: '看好時鐘，數 10 秒', try: { target: 5, show: 2, ready: '看好時鐘，這次數 5 秒' } },
@@ -208,7 +208,8 @@ function finish(score, detail, mine) {
   const order = Object.keys(score).map(Number).sort((a, b) => score[b] - score[a] || a - b), place = {};
   order.forEach((t, i) => { place[t] = i && score[t] === score[order[i - 1]] ? place[order[i - 1]] : i + 1; });
   const out = [...players.values()].filter(p => p.c).map(p => [p.c, mine(p)]);
-  G.detail = { ...detail, order, place, first: order.filter(t => place[t] === 1) };
+  const say = {}, count = {}; order.forEach(t => { say[t] = H[stage().type].say(t, detail); count[t] = online(t); });      // 結算畫面用：每桌這關的成績和人數
+  G.detail = { ...detail, order, place, say, count, first: order.filter(t => place[t] === 1) };
   if (G.tryout) { G.tryout = false; G.tried = true; G.ph = 'intro'; G.prog.fill(0); G.raw.fill(0); G.done = []; }          // 試玩不給分
   else { G.ph = 'result'; G.gain.fill(0); order.forEach(t => { G.gain[t] = (POINTS[place[t] - 1] || 1) * stage().mult; G.total[t] += G.gain[t]; }); }
   push(); out.forEach(([c, m]) => m && c.send({ t: 'mine', ...m }));
@@ -223,7 +224,7 @@ const foulQ = zero();
 setInterval(() => { each(t => { if (foulQ[t]) { toScreen({ t: 'ev', k: 'foul', team: t, n: foulQ[t] }); foulQ[t] = 0; } }); }, 120);
 function light(l) { G.light = l; if (l === 'red') { G.redNo++; G.redAt = Date.now(); G.loss.fill(0); } toAll({ t: 'light', l, grace: cfg().grace }); }
 const race = {
-  unit: '%', live: t => G.prog[t],
+  unit: '%', live: t => G.prog[t], say: (t, d) => `${G.done.includes(t) ? `第 ${G.done.indexOf(t) + 1} 個到` : `跑 ${Math.round(G.prog[t])}%`}，平均 ${d.avg[t]} 下`,
   start(S) {
     G.endAt = Date.now() + (S.sec || RACE_LIMIT) * 1000; push();
     const green = () => { light('green'); later(yellow, rnd(S.green)); };
@@ -258,13 +259,14 @@ const race = {
   end() {
     const w = maxTeam(G.foulLog), sum = zero(), num = zero(); players.forEach(p => { if (p.taps) { sum[p.team] += p.taps; num[p.team]++; } });
     finish(byTeam(t => G.done.includes(t) ? 1000 - G.done.indexOf(t) : G.prog[t]),
-      { foul: w ? { team: w, n: G.foulLog[w] } : null, notes: w ? [{ text: `最會害人：第 ${w} 桌，亂動 ${G.foulLog[w]} 次` }] : [] },
+      { avg: byTeam(t => Math.round(sum[t] / (num[t] || 1))), foul: w ? { team: w, n: G.foulLog[w] } : null, notes: w ? [{ text: `最會害人：第 ${w} 桌，亂動 ${G.foulLog[w]} 次` }] : [] },
       p => { const avg = Math.round(sum[p.team] / (num[p.team] || 1)); return { taps: p.taps, avg, text: p.taps ? `你點了 ${p.taps} 下，全桌平均 ${avg} 下` : '你這關沒有點' }; });
   }
 };
 
 /* ---------- 心跳十秒 ---------- */
 const blind = {
+  say: (t, d) => `平均差 ${(d.avg[t] / 1000).toFixed(2)} 秒`,
   start(S) { push(); toAll({ t: 'blind', target: S.target, show: S.show }); later(blind.end, S.target * 2); },
   resume(c) { c.send({ t: 'blind', target: cfg().target, show: cfg().show, ago: Date.now() - G.t0 }); },
   join(c, p) { if (p.ms == null) c.send({ t: 'late' }); },
@@ -290,7 +292,7 @@ const blind = {
 
 /* ---------- 跟大家一樣：主持人按空白鍵才換下一題 ---------- */
 const vote = {
-  unit: '%', live: t => vote.rate(t),
+  unit: '%', live: t => vote.rate(t), say: (t, d) => `猜中 ${Math.round(d.rate[t])}%`,
   rate: t => G.x.asked ? avgHit(t) / G.x.asked * 100 : 0,
   start() { G.x = { i: -1, asked: 0, q: null }; vote.ask(); },
   ask() {
@@ -324,6 +326,7 @@ const vote = {
 
 /* ---------- 炸彈快傳：時間在手機上算，伺服器只核對 ---------- */
 const bomb = {
+  say: (t, d) => `傳 ${d.pass[t]} 次，爆 ${d.boom[t]} 次`,
   live: t => G.raw[t], heat: () => (Date.now() - G.t0) / cfg().sec / 10, sub: t => G.x.boom[t] ? `爆 ${G.x.boom[t]} 次` : '',
   start(S, now) { G.x = { b: [], wait: zero().fill(now + 1000), pass: zero(), boom: zero() }; G.endAt = now + S.sec * 1000; push(); last10(S.sec); },
   give(t, now) {
@@ -342,7 +345,7 @@ const bomb = {
   join(c, p) { const b = G.x.b[p.team]; if (b && b.p === p) c.send({ t: 'bomb', id: b.id, ms: Math.max(800, b.at + b.ms - Date.now()), taps: cfg().taps }); },
   msg(p, m, S, now) {
     const t = p.team, b = G.x.b[t]; if (!b || b.p !== p || m.id !== b.id) return;
-    if (m.t === 'pass' && now - b.at > 120 && now < b.at + b.ms + 1200) { p.did = true; p.hit++; G.raw[t]++; G.x.pass[t]++; G.x.b[t] = null; toScreen({ t: 'ev', k: 'pass', team: t }); bomb.give(t, now); }
+    if (m.t === 'pass' && now - b.at > 120 && now < b.at + b.ms + 1200) { p.did = true; p.hit++; G.raw[t]++; G.x.pass[t]++; G.x.b[t] = null; toScreen({ t: 'ev', k: 'pass', team: t }); const n = online(t); if (n >= 4) bomb.give(t, now); else G.x.wait[t] = now + (4 - n) * 300; }      // 兩三個人的桌知道下一個就是自己，炸彈飛久一點才公平
     if (m.t === 'boom' && now > b.at + b.ms - 300) bomb.boom(t, m.n | 0, now);
   },
   boom(t, n, now) {
@@ -358,6 +361,7 @@ const bomb = {
 
 /* ---------- 看顏色，別看字：題目一次給，手機自己計時 ---------- */
 const color = {
+  say: (t, d) => `平均對 ${r1(d.avg[t])} 題`,
   live: avgHit, heat: () => (Date.now() - G.t0) / G.x.total * 100,
   start(S, now) {
     const list = []; let at = 1000;
@@ -382,16 +386,18 @@ const color = {
 
 /* ---------- 由小到大 ---------- */
 const order = {
+  say: (t, d) => `按對 ${G.raw[t]}，按錯 ${d.wrong[t]}`,
   live: t => G.raw[t], heat: () => (Date.now() - G.t0) / cfg().sec / 10, sub: t => { const d = G.x.d[t]; return !d ? '' : d.lock > Date.now() ? '按錯了' : d.last ? `剛按 ${d.last}` : ''; },
-  start(S, now) { G.x = { d: [], wrong: zero() }; G.endAt = now + S.sec * 1000; push(); last10(S.sec); },
+  // 每輪每桌發一樣多個號碼（看最少人的那桌，4～8 個），人多的桌輪流拿，人多人少才公平
+  start(S, now) { const L = teams().map(online).filter(n => n); G.x = { d: [], wrong: zero(), k: Math.min(8, Math.max(4, L.length ? Math.min(...L) : 4)) }; G.endAt = now + S.sec * 1000; push(); last10(S.sec); },
   deal(t, now) {
-    const S = cfg(), all = inTeam(t), ps = all.filter(p => !p.idle), L = ps.length ? ps : all, nums = new Set(); while (nums.size < Math.min(L.length, S.max)) nums.add(1 + Math.floor(Math.random() * S.max));
-    const N = [...nums], d = G.x.d[t] = { id: ++uid, cards: new Map(), n: L.length, k: 0, last: 0, lock: 0, at: now, dealt: now, next: 0 };
-    L.forEach((p, i) => { if (N[i]) d.cards.set(p, N[i]); }); all.forEach(p => order.card(p));
+    const S = cfg(), all = inTeam(t), ps = all.filter(p => !p.idle), L = (ps.length ? ps : all).map(p => [p.holds + Math.random() * .9, p]).sort((a, b) => a[0] - b[0]).slice(0, G.x.k).map(a => a[1]), nums = new Set(); while (nums.size < Math.min(L.length, S.max)) nums.add(1 + Math.floor(Math.random() * S.max));
+    const N = [...nums], d = G.x.d[t] = { id: ++uid, cards: new Map(), who: new Set(L), n: L.length, k: 0, last: 0, lock: 0, at: now, dealt: now, next: 0 };
+    L.forEach((p, i) => { if (N[i]) d.cards.set(p, N[i]); p.holds++; }); all.forEach(p => order.card(p));
   },
-  card(p, extra) { const d = G.x.d[p.team]; if (p.c) p.c.send({ t: 'num', id: d.id, n: d.cards.get(p) || 0, last: d.last, left: d.cards.size, lock: Math.max(0, d.lock - Date.now()), ...extra }); },
+  card(p, extra) { const d = G.x.d[p.team]; if (p.c) p.c.send({ t: 'num', id: d.id, n: d.cards.get(p) || 0, last: d.last, left: d.cards.size, in: d.who.has(p), lock: Math.max(0, d.lock - Date.now()), ...extra }); },
   low: d => [...d.cards].sort((a, b) => a[1] - b[1])[0],
-  take(t, now) { const d = G.x.d[t], [p, n] = order.low(d); d.cards.delete(p); d.last = n; d.at = now; if (!d.cards.size) d.next = now + (d.n >= 5 ? 1000 : (6 - d.n) * 800); return p; },      // 人少的桌一輪很快，發牌等久一點才公平
+  take(t, now) { const d = G.x.d[t], [p, n] = order.low(d); d.cards.delete(p); d.last = n; d.at = now; if (!d.cards.size) d.next = now + 1000 + Math.max(0, G.x.k - d.n) * 400; return p; },      // 人少的桌一輪很快，發牌等久一點才公平
   tick(now) {
     each(t => { if (!online(t)) return; const d = G.x.d[t];
       if (!d || (!d.cards.size && now >= d.next)) return order.deal(t, now); if (!d.cards.size) return;

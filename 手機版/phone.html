@@ -224,9 +224,9 @@ const PLAY = {
   order() {
     if (!num) return setPad('', '發號中…', '', true);
     if (now() < num.until) return setPad('stop', '停！', '有人按錯了', true);
-    const info = num.last ? `剛按到 ${num.last}，還有 ${num.left} 人` : `全桌 ${num.left} 人，從最小的開始`;
+    const info = num.last ? `剛按到 ${num.last}，還有 ${num.left} 個` : `這輪有 ${num.left} 個號碼，從最小的開始`;
     if (!num.left) return setPad('gold', '全部按完', '馬上發新號碼', true);
-    num.n ? setPad('num', num.n, `${info}<br>輪到你就按`) : setPad('', num.last ? '你按好了' : '等下一輪', info, true);
+    num.n ? setPad('num', num.n, `${info}<br>輪到你就按`) : setPad('', num.in ? '你按好了' : '這輪幫忙喊', num.in ? info : `${info}<br>號碼會輪流發，下一輪可能是你`, true);
   }
 };
 function drawPad() {
