@@ -85,7 +85,8 @@
   .in { animation: slam .4s; }
   #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; } #flash.go { animation: fl .45s; }
   .conf { position: fixed; top: -4vh; width: 1.6vh; height: 2.8vh; pointer-events: none; animation: fall linear forwards; }
-  #again { position: fixed; right: 1.6vw; bottom: 1.2vh; font: inherit; font-size: 2.2vh; color: inherit; background: rgba(0,0,0,.22); border: 0; border-radius: 1vh; padding: .8vh 1.2vw; cursor: pointer; }
+  #btns { position: fixed; right: 1.6vw; bottom: 1.2vh; display: flex; gap: .8vw; z-index: 6; }
+  #btns button { font: inherit; font-size: 2.2vh; color: inherit; background: rgba(0,0,0,.22); border: 0; border-radius: 1vh; padding: .8vh 1.2vw; cursor: pointer; }
   #off { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(23,20,31,.92); font-size: 5vh; }
   [hidden] { display: none !important; }
   @keyframes slam { 0% { transform: scale(1.6); opacity: 0; } 70% { transform: scale(.96); opacity: 1; } }
@@ -102,7 +103,7 @@
 </style>
 </head>
 <body>
-<main id="main"></main><div id="foot"></div><button id="again" hidden>重新開始</button><div id="flash"></div><div id="off" hidden>和伺服器斷線了，正在重新連線…</div>
+<main id="main"></main><div id="foot"></div><div id="btns"><button id="skip"></button><button id="again" hidden>重新開始</button></div><div id="flash"></div><div id="off" hidden>和伺服器斷線了，正在重新連線…</div>
 <script>
 const $ = id => document.getElementById(id);
 let ui = 0, S = { ph: '' }, ws, view = '', pressed = {}, blindAt = 0, last10 = false, countT = [], col = null, busy = false, ver = '';
@@ -264,7 +265,7 @@ const CN = ['紅', '黃', '藍'], nums = a => a && a.length ? a.join('、') : '�
 const notesOf = d => (d.notes || []).map(n => `<span class="${n.ok ? 'ok' : ''}">${n.text}</span>`);
 const PLAY = { race: drawRace, blind: drawBlind, vote: drawVote, color: drawColor, bomb: drawCards, order: drawCards };
 function draw() {
-  const M = $('main'), p = S.ph; $('again').hidden = p === 'lobby';
+  const M = $('main'), p = S.ph; $('again').hidden = p === 'lobby'; $('skip').hidden = p === 'final'; $('skip').textContent = p === 'lobby' ? '開始第 1 關' : S.st < S.last ? '下一關' : '直接頒獎';
   if (p === 'lobby') {
     const u = S.urls && S.urls[ui % S.urls.length], n = S.size.reduce((a, b) => a + b, 0);
     M.innerHTML = `<div class="lobby"><div class="qr">${u ? svg(u.qr) : '<div style="width:62vh;height:62vh;display:grid;place-items:center;color:#17141F;font-size:4vh">正在準備網址…<br>約 1～2 分鐘</div>'}</div>
@@ -399,6 +400,7 @@ addEventListener('keydown', e => {
   if (/^[1-9]$/.test(e.key) && (S.ph === 'intro' || S.ph === 'lobby' && S.on.length)) return cmd('goto', { n: +e.key });
   if (S.ph === 'intro' && e.code === 'KeyP') cmd('try');
   if (S.ph === 'intro' && e.code === 'KeyS') cmd('skip');
+  if (e.code === 'KeyN') return jump();
   if (e.code === 'KeyR') { if (confirm('這一關要重來嗎？')) cmd('redo'); }
   if (e.code === 'KeyM') { muted = !muted; if (out) out.gain.value = muted ? 0 : .9; foot(muted ? '已靜音，再按 M 打開' : '聲音已打開'); }
   if (e.code === 'KeyF') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
@@ -407,6 +409,8 @@ addEventListener('keydown', e => {
   if (e.key === 'Home') restart();
 });
 function restart() { if (S.ph !== 'lobby' && confirm('要重新開始嗎？所有分數會清掉，手機不用重新掃碼')) cmd('reset'); }
+const jump = () => { if (S.ph === 'lobby' && !S.on.length) return foot('還沒有人進場'); cmd('jump'); };
+$('skip').onclick = e => { e.target.blur(); jump(); };
 $('again').onclick = e => { e.target.blur(); restart(); };
 addEventListener('pointerdown', audio);
 connect();

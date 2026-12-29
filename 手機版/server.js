@@ -169,6 +169,7 @@ function onScreen(m) {
   else if (m.t === 'try' && G.ph === 'intro' && stage().try) start(true);
   else if (m.t === 'skip' && G.ph === 'intro') start(false);
   else if (m.t === 'goto' && (G.ph === 'lobby' || G.ph === 'intro') && STAGES[(m.n | 0) - 1]) { clean(); G.st = (m.n | 0) - 1; G.tried = false; G.ph = 'intro'; push(); }
+  else if (m.t === 'jump') jump();
   else if (m.t === 'redo') redo();
   else if (m.t === 'reset') reset();
 }
@@ -185,6 +186,12 @@ function next() {
 }
 const ranks = () => [...new Set(teams().map(t => G.total[t]))].sort((a, b) => b - a);
 function clean() { clearT(); G.prog.fill(0); G.raw.fill(0); G.gain.fill(0); G.done = []; G.endAt = 0; G.light = ''; G.detail = null; G.foulLog.fill(0); foulQ.fill(0); G.x = {}; players.forEach(p => Object.assign(p, fresh())); }
+function jump() {                     // 「下一關」按鈕：不管玩到哪，直接到下一關。這關還沒算完就不給分，已經算好的分數保留
+  if (G.ph === 'final') return;
+  const first = G.ph === 'lobby', end = !first && G.st >= STAGES.length - 1;
+  clean(); G.tryout = G.tried = false; if (end) { G.ph = 'final'; G.reveal = 0; } else { G.st = first ? 0 : G.st + 1; G.ph = 'intro'; }
+  push();
+}
 function redo() {                     // 這一關重來，已經給的分數會收回
   if (G.ph === 'lobby' || G.ph === 'final') return;
   if (G.ph === 'result') G.gain.forEach((g, t) => { G.total[t] -= g; });
