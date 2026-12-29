@@ -41,6 +41,24 @@
   #pad.warn { background: var(--warn); color: var(--ink); }
   #pad.stop { background: var(--stop); color: var(--paper); }
   #pad.gold { background: var(--warn); color: var(--ink); }
+  #pad.champ { animation: champ .5s steps(1) infinite; }
+  #pad.hot { animation: hot .3s infinite; }
+  #pad.num { background: var(--paper); color: var(--ink); } #pad.num b { font-size: min(46vw, 26dvh); font-variant-numeric: tabular-nums; } #pad.num.hit { background: var(--warn); }
+  #pad.list { justify-content: flex-start; padding: 16px 12px 12px; }
+  #pad b.q { font-size: min(8.4vw, 5dvh); line-height: 1.25; }
+  #pad b.word { flex: 1; display: grid; place-items: center; font-size: min(48vw, 26dvh); line-height: 1; } #pad b i { font-style: normal; }
+  .k0 { color: #FF5A6B; } .k1 { color: #FFC52E; } .k2 { color: #5FA8FF; }
+  .bomb { display: block; width: min(56vw, 34dvh); height: auto; } .bomb .sp { animation: sp .16s infinite alternate; }
+  .bar { width: 100%; height: 12px; border-radius: 6px; background: rgba(255,249,236,.2); overflow: hidden; pointer-events: none; }
+  .bar i { display: block; height: 100%; background: var(--warn); transform-origin: left; animation: shrink linear forwards; }
+  .btns { width: 100%; display: grid; gap: 10px; } .btns.three { grid-template-columns: repeat(3, 1fr); height: 34dvh; } .btns.four { flex: 1; min-height: 0; grid-template-columns: 1fr 1fr; }
+  .btns button { border-radius: 18px; font-size: min(7.4vw, 30px); line-height: 1.2; padding: 6px; background: var(--paper); color: var(--ink); touch-action: none; }
+  .btns.three button { font-size: 40px; } .btns button.b0 { background: var(--stop); color: #fff; } .btns button.b1 { background: var(--warn); } .btns button.b2 { background: #2468E8; color: #fff; }
+  .btns button.sel { background: var(--warn); box-shadow: 0 0 0 5px var(--paper); }
+  @keyframes shrink { to { transform: scaleX(0); } }
+  @keyframes hot { 50% { background: #FF5A2E; } }
+  @keyframes sp { to { transform: translate(-6px, 4px); fill: #fff; } }
+  @keyframes champ { 0% { background: var(--warn); } 25% { background: #FF5A6B; } 50% { background: #35E388; } 75% { background: #5FA8FF; } }
   body.foul { background: var(--stop); }
   body.foul #pad { background: var(--paper); color: var(--stop); animation: shake .09s linear 6; }
   @keyframes shake { 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
@@ -59,7 +77,9 @@
 const $ = id => document.getElementById(id);
 const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 let pid = store.get('wy-pid'); if (!pid) { pid = Date.now().toString(36) + Math.random().toString(36).slice(2, 12); store.set('wy-pid', pid); }
-let team = 0, S = null, ws, retry = 400, light = '', redAt = 0, grace = 400, pend = 0, fouled = false, foulT = 0, blind = null, mine = null, shown = '';
+let team = 0, S = null, ws, retry = 400, light = '', redAt = 0, grace = 400, pend = 0, fouled = false, foulT = 0, foulMsg = [], mine = null, shown = '', openAt = 0, rv = 0, won = false;
+let blind = null, vt = null, bm = null, col = null, num = null, note = null;       // 各關卡手上的東西
+const now = () => performance.now();
 
 /* ---------- 聲音與震動 ---------- */
 let ac;
@@ -67,6 +87,7 @@ function unlock() { try { ac = ac || new (window.AudioContext || window.webkitAu
 function beep(f, d, type, v, at = 0) { if (!ac) return; const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); }
 const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+const good = () => { beep(660, .1, 'triangle', .35); beep(990, .16, 'triangle', .35, .08); }, wrong = () => { beep(190, .25, 'sawtooth', .35); };
 let lock; async function wake() { try { if (!lock || lock.released) lock = await navigator.wakeLock.request('screen'); } catch (e) {} }
 
 /* ---------- 連線 ---------- */
@@ -82,22 +103,31 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { wa
 
 function on(m) {
   if (m.t === 's') {
-    const was = S && S.ph; S = m; grid(m.teams);
-    if (m.ph !== 'play') { light = ''; if (m.ph !== 'result') { blind = null; mine = null; } }
+    const was = S && S.ph, first = !S; S = m; grid(m.teams);
+    if (m.ph !== 'play') { light = ''; vt = bm = col = num = note = null; if (m.ph !== 'result') { blind = null; mine = null; } }
     else if (m.type === 'race' && m.light !== light) setLight(m.light);      // 漏接訊息時補上
-    if (was !== m.ph && m.ph === 'count') buzz(60);
+    if (was !== m.ph) { if (m.ph === 'count') buzz(60); if (m.ph === 'play') openAt = now() + 700; }
+    if (m.ph !== 'final') won = false;
+    if (m.ph !== 'final' || first) rv = m.reveal; else if (m.reveal > rv) { const r = m.reveal; setTimeout(() => { if (S.ph === 'final' && r > rv) { rv = r; draw(); } }, 2100); }      // 等大螢幕公布完，手機才亮
+    if (m.q && (!vt || vt.id !== m.q.id)) { vt = { id: m.q.id, v: null, at: now(), end: now() + m.q.left * 1000, showAt: 0, left: m.q.left }; if (!m.q.show) buzz(30); }
+    if (m.q && m.q.show && !vt.showAt) { vt.showAt = now() + (vt.end > now() - 3000 ? 1500 : 0); setTimeout(() => { if (vt && S.q && S.q.show) { S.q.win.includes(vt.v) ? (good(), buzz([60, 40, 60])) : vt.v != null && wrong(); draw(); } }, 1520); }
     draw();
   }
   if (m.t === 'light') { grace = m.grace; setLight(m.l); draw(); }
-  if (m.t === 'blind') { blind = { t0: performance.now(), target: m.target, show: m.show, ms: null, raf: 1 }; shown = ''; tickBlind(); }
+  if (m.t === 'blind') { blind = { t0: now(), target: m.target, show: m.show, ms: null, raf: 1 }; shown = ''; tickBlind(); }
   if (m.t === 'late' && !blind) { blind = { late: true }; draw(); }
   if (m.t === 'mine') { mine = m; shown = ''; draw(); }
   if (m.t === 'size' && S) { S.size = m.size; S.on = m.on; draw(); }
   if (m.t === 'ev' && m.k === 'finish' && m.team === team) buzz([80, 60, 80, 60, 200]);
+  if (m.t === 'voted' && vt && vt.id === m.id) { vt.v = m.v; mark(); }
+  if (m.t === 'color') { const k = JSON.stringify(m.list); if (!col || col.k !== k) { col = { k, list: m.list, t0: now() - m.ago, ans: {} }; tickColor(); } }
+  if (m.t === 'bomb') getBomb(m);
+  if (m.t === 'boomed') { bm = null; if (m.me) shake('爆了！', '整桌扣 3', 1100); else { say('stop', '砰！', '有人的炸彈爆了', 1000); buzz(120); } }
+  if (m.t === 'num') getNum(m);
 }
 function setLight(l) {
   if (l === light) return;
-  if (l === 'red') { flush(); redAt = performance.now(); fouled = false; }
+  if (l === 'red') { flush(); redAt = now(); fouled = false; }
   if (l === 'green') endFoul();
   light = l;
 }
@@ -105,77 +135,137 @@ function flush() { if (pend) { send({ t: 'tap', n: pend }); pend = 0; } }
 setInterval(flush, 150);
 
 /* ---------- 按 ---------- */
-$('pad').addEventListener('pointerdown', e => {
-  e.preventDefault(); unlock(); if (!S || S.ph !== 'play') return;
-  if (S.type === 'blind') {
+const TAP = {
+  race() {
+    if (light === 'red') { if (now() - redAt > grace && !fouled) { fouled = true; send({ t: 'foul' }); shake('你害的！', '整桌倒退', 1100); } return; }
+    if (light === 'green' || light === 'yellow') { pend++; beep(300 + Math.random() * 60, .04, 'square', .05); hit(); }
+  },
+  blind() {
     if (!blind || blind.late || blind.ms != null) return;
-    const ms = performance.now() - blind.t0; if (ms < blind.show * 1000) return;      // 時鐘還在跑時不算，免得上一關點太快誤按
-    blind.ms = Math.round(ms); send({ t: 'stop', ms: blind.ms }); buzz(40); beep(520, .15, 'triangle', .3); return drawPad();
-  }
-  if (light === 'red') { if (performance.now() - redAt > grace && !fouled) foul(); return; }
-  if (light === 'green' || light === 'yellow') {
-    pend++; beep(300 + Math.random() * 60, .04, 'square', .05);
-    const c = $('pad').classList; c.add('hit'); setTimeout(() => c.remove('hit'), 50);
-  }
+    const ms = now() - blind.t0; if (ms < blind.show * 1000) return;      // 時鐘還在跑時不算，免得誤按
+    blind.ms = Math.round(ms); send({ t: 'stop', ms: blind.ms }); buzz(40); beep(520, .15, 'triangle', .3); drawPad();
+  },
+  vote(v) { if (v < 0 || !vt || !S.q || S.q.show || now() > vt.end + 300 || now() - vt.at < 400) return; vt.v = v; send({ t: 'vote', id: vt.id, v }); buzz(25); beep(520, .08, 'triangle', .25); mark(); },
+  color(v) {
+    if (v < 0 || !col) return; const t = now() - col.t0, i = col.list.findIndex(q => t >= q.at && t < q.at + q.ms); if (i < 0 || col.ans[i] != null) return;
+    col.ans[i] = v; send({ t: 'c', i, v }); if (v === col.list[i].c) { good(); buzz(20); } else { wrong(); buzz([90, 40, 90]); }
+  },
+  bomb() {
+    if (!bm) return; bm.n++; buzz(20); beep(420 + bm.n * 160, .07, 'square', .25); hit();
+    if (bm.n >= bm.taps) { send({ t: 'pass', id: bm.id }); bm = null; buzz(0); good(); say('go', '丟出去了', '', 700); } else drawPad();
+  },
+  order() { if (!num || !num.n || now() < num.free || now() < num.until || now() < (num.sent || 0) + 450) return; num.sent = now(); send({ t: 'num', id: num.id }); buzz(20); hit(); }
+};
+$('pad').addEventListener('pointerdown', e => {
+  e.preventDefault(); unlock(); if (!S || S.ph !== 'play' || now() < openAt && S.type !== 'race') return;      // 剛開始 0.7 秒不收，上一關的連點才不會誤按
+  const b = e.target.closest('[data-v]'); TAP[S.type](b ? +b.dataset.v : -1);
 });
-function foul() {
-  fouled = true; send({ t: 'foul' }); document.body.classList.add('foul'); buzz([300, 80, 300]);
-  for (let i = 0; i < 8; i++) beep(i % 2 ? 420 : 620, .11, 'sawtooth', .6, i * .1);
-  shown = ''; drawPad(); clearTimeout(foulT); foulT = setTimeout(endFoul, 1100);
+function hit() { const c = $('pad').classList; c.add('hit'); setTimeout(() => c.remove('hit'), 50); }
+function shake(a, b, ms) {
+  foulMsg = [a, b]; document.body.classList.add('foul'); buzz([300, 80, 300]); for (let i = 0; i < 8; i++) beep(i % 2 ? 420 : 620, .11, 'sawtooth', .6, i * .1);
+  shown = ''; drawPad(); clearTimeout(foulT); foulT = setTimeout(endFoul, ms);
 }
 function endFoul() { if (document.body.classList.contains('foul')) { document.body.classList.remove('foul'); shown = ''; drawPad(); } }
+function say(cls, a, b, ms) { note = { cls, a, b, till: now() + ms }; drawPad(); setTimeout(drawPad, ms + 20); }
 ['touchmove', 'gesturestart', 'dblclick', 'contextmenu'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
 
+/* ---------- 炸彈 ---------- */
+const BOMB = '<svg class="bomb" viewBox="0 0 100 100"><circle cx="44" cy="60" r="35" fill="#17141F"/><path d="M66 34l12-12" stroke="#17141F" stroke-width="10" stroke-linecap="round"/><circle class="sp" cx="84" cy="16" r="10" fill="#FFC52E"/></svg>';
+function getBomb(m) {
+  bm = { id: m.id, t0: now(), ms: m.ms, taps: m.taps, n: 0 }; note = null; document.body.classList.remove('foul'); buzz([180, 70, 180, 70, 180, 70, 180, 70, 180, 70, 180]);
+  for (let i = 0; i < m.ms / 170; i++) setTimeout(() => { if (bm && bm.id === m.id) beep(i % 2 ? 900 : 1250, .09, 'square', .3); }, i * 170);
+  setTimeout(() => { if (bm && bm.id === m.id) { send({ t: 'boom', id: m.id, n: bm.n }); bm = null; } }, m.ms); shown = ''; drawPad();
+}
+/* ---------- 由小到大 ---------- */
+function getNum(m) {
+  const fresh = !num || num.id !== m.id; num = { ...m, free: fresh ? now() + 500 : num.free, until: now() + m.lock };
+  if (fresh) { buzz(40); beep(700, .08, 'triangle', .25); note = null; }
+  if (m.lock) setTimeout(drawPad, m.lock + 30);
+  if (m.bad === 2) return shake('你按錯了', '還有更小的，全桌停一下', m.lock);
+  if (m.bad === 1) buzz(80);
+  if (m.me) { good(); return say('go', '按對了', '', 800); }
+  if (m.skip === 2) return say('', '跳過你了', '記得看手機', 1500);
+  drawPad();
+}
+
 /* ---------- 畫面 ---------- */
-function setPad(cls, big, sub = '', small) { const k = cls + big + sub; if (k === shown) return; shown = k; $('pad').className = cls; $('pad').innerHTML = `<b class="${small ? 's' : ''}">${big}</b>${sub ? `<span>${sub}</span>` : ''}`; }
+function setPad(cls, big, sub = '', small, extra = '', key) {
+  const k = key || cls + big + sub + extra; if (k === shown) return; shown = k;
+  $('pad').className = cls; $('pad').innerHTML = `<b class="${small === true ? 's' : small || ''}">${big}</b>${sub ? `<span>${sub}</span>` : ''}${extra}`;
+}
+const bar = (ms, gone = 0) => `<div class="bar"><i style="animation-duration:${ms}ms;animation-delay:-${Math.round(gone)}ms"></i></div>`;
+const mark = () => document.querySelectorAll('#pad [data-v]').forEach(b => b.classList.toggle('sel', vt && +b.dataset.v === vt.v));
 const rankOf = (arr, t) => 1 + S.on.filter(x => arr[x] > arr[t]).length;
+const CN = ['紅', '黃', '藍'];
+const PLAY = {
+  race() {
+    if (S.done.includes(team)) return setPad('gold', '到了！', `第 ${S.done.indexOf(team) + 1} 個衝線`, true);
+    if (light === 'green') return setPad('go', '衝！', '狂點這裡');
+    if (light === 'yellow') return setPad('warn', '小心', '隨時會停');
+    if (light === 'red') return setPad('stop', '停！', '不准碰');
+    setPad('', '預備…', '', true);
+  },
+  blind() { if (blind && !blind.raf) { blind.raf = 1; tickBlind(); } else if (!blind) setPad('', '這關先看', '幫同桌加油', true); },
+  vote() {
+    const q = S.q; if (!q || !vt) return;
+    if (!q.show) { setPad('list', q.text, `第 ${q.i + 1} 題，共 ${q.n} 題`, 'q', bar(vt.left * 1000) + `<div class="btns four">${q.opts.map((o, i) => `<button data-v="${i}">${o}</button>`).join('')}</div>`, 'q' + q.id); return mark(); }
+    if (now() < vt.showAt) return setPad('', '時間到', '看大螢幕', true);
+    if (!q.win.length) return setPad('', '沒有人選', '', true);
+    const ok = q.win.includes(vt.v), most = `最多人選「${q.win.map(i => q.opts[i]).join('」「')}」<br>你們桌 ${q.hit[team]} 人猜中`;
+    setPad(ok ? 'go' : '', ok ? '猜中了！' : vt.v == null ? '你沒有選' : '沒猜中', most, true);
+  },
+  color() { if (!col) setPad('', '預備…', '', true); },
+  bomb() { bm ? setPad('stop hot', BOMB, `再點 ${bm.taps - bm.n} 下丟出去！`, 'pic', bar(bm.ms, now() - bm.t0), 'b' + bm.id + bm.n) : setPad('', '在別人手上', '盯著手機，隨時輪到你', true); },
+  order() {
+    if (!num) return setPad('', '發號中…', '', true);
+    if (now() < num.until) return setPad('stop', '停！', '有人按錯了', true);
+    const info = num.last ? `剛按到 ${num.last}，還有 ${num.left} 人` : `全桌 ${num.left} 人，從最小的開始`;
+    if (!num.left) return setPad('gold', '全部按完', '馬上發新號碼', true);
+    num.n ? setPad('num', num.n, `${info}<br>輪到你就按`) : setPad('', num.last ? '你按好了' : '等下一輪', info, true);
+  }
+};
 function drawPad() {
-  if (!S || !team) return;
-  if (document.body.classList.contains('foul')) return setPad('', '你害的！', '整桌倒退', true);
-  const p = S.ph;
+  if (!S || !team) return; const p = S.ph;
+  if (document.body.classList.contains('foul')) { if (p === 'play') return setPad('', foulMsg[0], foulMsg[1], true); document.body.classList.remove('foul'); }
   if (p === 'lobby') return setPad('', `第 ${team} 桌`, `你們現在 ${S.size[team]} 人，全桌同一隊<br>分數一起算，等主持人開始<br>螢幕不要關`, true);
-  if (p === 'intro') {
-    if (S.tried) return setPad('', '試玩結束', (!mine ? '' : S.type === 'race' ? `你點了 ${mine.taps} 下，全桌平均 ${mine.avg} 下<br>` : mine.ms == null ? '你沒按到<br>' : `你按在 ${(mine.ms / 1000).toFixed(2)} 秒<br>`) + '接下來正式算分', true);
-    return setPad('', S.name, (S.type === 'race' ? '綠燈狂點這裡，算全桌平均<br>紅燈誰碰，整桌倒退' : `覺得到 ${S.target} 秒就按這裡<br>全桌平均最準的贏`) + (S.canTry ? '<br>先試玩一次，不算分' : ''), true);
-  }
-  if (p === 'count') return setPad('', S.tryout ? '試玩' : '預備…', S.type === 'race' ? '手指放好，先不要按' : `看好時鐘，這次數 ${S.target} 秒`, true);
-  if (p === 'result') {
-    const all = `全桌一起 +${S.gain[team]} 分<br>總分 ${S.tot[team]}，目前第 ${rankOf(S.tot, team)} 名`;
-    if (S.type === 'blind' && mine && mine.ms != null) return setPad('', (mine.ms / 1000).toFixed(2) + ' 秒', `你按的時間，全桌平均差 ${(mine.avg / 1000).toFixed(2)} 秒<br>${all}`, true);
-    return setPad('', '+' + S.gain[team], (mine && mine.taps ? `你點了 ${mine.taps} 下，全桌平均 ${mine.avg} 下<br>` : '') + all);
-  }
+  if (p === 'intro') return S.tried ? setPad('', '試玩結束', (mine ? (mine.big ? `你按在 ${mine.big}<br>` : mine.text + '<br>') : '') + '接下來正式算分', true) : setPad('', S.name, S.how + (S.canTry ? '<br>先試玩一次，不算分' : ''), true);
+  if (p === 'count') return setPad('', S.tryout ? '試玩' : '預備…', S.ready, true);
+  if (p === 'result') return setPad('', mine && mine.big || '+' + S.gain[team], `${mine ? mine.text + '<br>' : ''}全桌一起 +${S.gain[team]} 分<br>總分 ${S.tot[team]}，目前第 ${rankOf(S.tot, team)} 名`, !!(mine && mine.big));
   if (p === 'final') {
     const R = [...new Set(S.on.map(t => S.tot[t]))].sort((a, b) => b - a), r = R.indexOf(S.tot[team]) + 1, n = Math.min(3, R.length);
-    if (r > 3) return setPad('', `第 ${rankOf(S.tot, team)} 名`, '看大螢幕，前三名要公布了', true);
-    if (r < n - S.reveal + 1) return setPad('', '看大螢幕', '要公布了…', true);
-    if (r === 1 && shown.indexOf('冠軍') < 0) buzz([100, 50, 100, 50, 400]);
-    return setPad(r === 1 ? 'gold' : '', r === 1 ? '冠軍！' : `第 ${r} 名`, `${S.tot[team]} 分`, r !== 1);
+    if (r > 3) return setPad('', `第 ${rankOf(S.tot, team)} 名`, rv < n ? '看大螢幕，前三名要公布了' : '謝謝你們，玩得很棒', true);
+    if (r < n - rv + 1) return setPad('', '看大螢幕', '要公布了…', true);
+    if (!won) { won = true; buzz(r === 1 ? [100, 50, 100, 50, 100, 50, 500] : [100, 50, 200]); [523, 659, 784, 1047].slice(0, r === 1 ? 4 : 2).forEach((f, i) => beep(f, .25, 'triangle', .4, i * .12)); }
+    return setPad(r === 1 ? 'gold champ' : 'gold', r === 1 ? '冠軍！' : `第 ${r} 名`, `${S.tot[team]} 分`, true);
   }
-  if (S.type === 'blind') return;
-  if (S.done.includes(team)) return setPad('gold', '到了！', `第 ${S.done.indexOf(team) + 1} 個衝線`, true);
-  if (light === 'green') return setPad('go', '衝！', '狂點這裡');
-  if (light === 'yellow') return setPad('warn', '小心', '隨時會停');
-  if (light === 'red') return setPad('stop', '停！', '不准碰');
-  setPad('', '預備…', '', true);
+  if (note && now() < note.till) return setPad(note.cls, note.a, note.b, true);
+  PLAY[S.type]();
 }
 function tickBlind() {
   if (!blind || !S || S.ph !== 'play' || S.type !== 'blind') { if (blind && !blind.late && S && S.ph === 'count') requestAnimationFrame(tickBlind); return; }
   if (blind.late) return setPad('', '這關先看', '幫同桌加油', true);
   if (blind.ms != null) return setPad('', '按了', '等大家都按完', true);
-  const s = (performance.now() - blind.t0) / 1000;
+  const s = (now() - blind.t0) / 1000;
   if (s < blind.show) setPad('go', s.toFixed(1), '時鐘快要消失了'); else setPad('stop', '？', `覺得到 ${blind.target} 秒就按`);
   requestAnimationFrame(tickBlind);
+}
+function tickColor() {
+  if (!col || !S || S.ph !== 'play' || S.type !== 'color') return; requestAnimationFrame(tickColor); if (!team) return;
+  const t = now() - col.t0; let i = -1; col.list.forEach((q, k) => { if (t >= q.at) i = k; });
+  if (i < 0) return setPad('', '預備…', '看顏色，別看字', true);
+  const q = col.list[i], a = col.ans[i], n = col.list.length;
+  if (a == null && t < q.at + q.ms) return setPad('list', `<i class="k${q.c}">${CN[q.w]}</i>`, '', 'word', bar(q.ms, t - q.at) + `<div class="btns three">${CN.map((c, k) => `<button class="b${k}" data-v="${k}">${c}</button>`).join('')}</div>`, 'c' + i);
+  const info = `是${CN[q.c]}色　第 ${i + 1} 題，共 ${n} 題`; a === q.c ? setPad('go', '對了！', info, true) : a == null ? setPad('', '太慢了', info, true) : setPad('stop', '錯了', info, true);
 }
 function draw() {
   $('pick').hidden = !!team; $('game').hidden = !team; if (!S || !team) return;
   $('change').hidden = S.ph !== 'lobby';
-  const race = S.type === 'race' && (S.ph === 'play' || S.ph === 'count'), v = race ? S.prog : S.tot, mx = race ? 100 : Math.max(1, ...S.on.map(t => v[t]));
-  $('team').textContent = `第 ${team} 桌` + (S.tryout ? '　試玩，不算分' : S.ph === 'play' && race ? `　現在第 ${rankOf(S.prog, team)} 名` : S.ph === 'lobby' ? '' : `　${S.tot[team]} 分`);
+  const live = S.ph === 'play' && S.live, v = live || S.tot, mx = live && S.unit === '%' ? 100 : Math.max(1, ...S.on.map(t => v[t])), same = live && new Set(S.on.map(t => v[t])).size < 2;
+  $('team').textContent = `第 ${team} 桌` + (S.tryout ? '　試玩，不算分' : live && !same ? `　現在第 ${rankOf(live, team)} 名` : S.ph === 'lobby' ? '' : `　${S.tot[team]} 分`);
   const hide = S.ph === 'final' || S.ph === 'lobby';
   const B = $('board'); const key = hide ? '' : S.on.join() + team;
   if (B.dataset.k !== key) { B.dataset.k = key; B.innerHTML = hide ? '' : S.on.map(t => `<div class="r ${t === team ? 'me' : ''}" id="r${t}"><span>${t} 桌</span><div><i></i></div><span></span></div>`).join(''); }
-  if (!hide) S.on.forEach(t => { const e = $('r' + t); if (!e) return; e.querySelector('i').style.transform = `scaleX(${v[t] / mx})`; e.lastChild.textContent = race ? Math.round(v[t]) + '%' : S.ph === 'result' ? `${v[t]} (+${S.gain[t]})` : v[t]; });
-  if (S.ph === 'play' && S.type === 'blind') { if (blind && !blind.raf) { blind.raf = 1; tickBlind(); } else if (!blind) setPad('', '這關先看', '幫同桌加油', true); return; }
+  if (!hide) S.on.forEach(t => { const e = $('r' + t); if (!e) return; e.querySelector('i').style.transform = `scaleX(${Math.max(0, Math.min(1, v[t] / mx))})`; e.lastChild.textContent = live ? (S.unit ? Math.round(v[t]) + S.unit : v[t]) : S.ph === 'result' ? `${v[t]} (+${S.gain[t]})` : v[t]; });
   drawPad();
 }
 function grid(n) {                       // 桌數由伺服器決定

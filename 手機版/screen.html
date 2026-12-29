@@ -46,13 +46,41 @@
 
   .clock { font-size: 46vh; line-height: 1; font-variant-numeric: tabular-nums; }
   .chips { display: flex; gap: 1vw; width: 100%; }
-  .chips .seat { flex: 1; } .chips .hit { animation: pop .35s; background: var(--stop); }
+  .chips .seat { flex: 1; } .chips .hit { animation: pop .35s; background: var(--go); color: var(--ink); }
 
   .rank { width: 100%; max-width: 160vh; display: grid; gap: .9vh; }
-  .row { display: grid; grid-template-columns: 14vh 1fr 11vh 13vh; gap: 1.2vw; align-items: center; height: 5.6vh; font-size: 4.2vh; font-variant-numeric: tabular-nums; }
-  .row div { height: 100%; background: rgba(255,249,236,.12); border-radius: 1vh; } .row i { display: block; height: 100%; background: var(--warn); border-radius: 1vh; transform-origin: left; animation: grow .8s; }
-  .row em { font-style: normal; color: var(--warn); }
+  .row { display: grid; grid-template-columns: 14vh 1fr 11vh 16vh; gap: 1.2vw; align-items: center; height: 5.6vh; font-size: 4.2vh; font-variant-numeric: tabular-nums; }
+  .row div { height: 100%; background: rgba(255,249,236,.12); border-radius: 1vh; overflow: hidden; } .row i { display: block; height: 100%; background: rgba(255,249,236,.75); transform-origin: left; animation: grow .7s both cubic-bezier(.2,.8,.3,1); }
+  .row em { font-style: normal; color: var(--warn); animation: slam .4s both; white-space: nowrap; } .row.top1 i { background: var(--warn); } .row.top1 span { color: var(--warn); }
   .notes { display: flex; gap: 2vw; justify-content: center; font-size: 3.8vh; } .notes span { background: var(--stop); padding: .8vh 1.6vw; border-radius: 1.2vh; } .notes span.ok { background: var(--go); color: var(--ink); }
+
+  /* 跟大家一樣 */
+  .chips .seat.on { background: var(--warn); }
+  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 2vh 2vw; width: 100%; }
+  .opt { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; height: 15vh; padding: 0 2.4vw; border-radius: 2vh; background: rgba(255,249,236,.14); font-size: 6.4vh; transition: opacity .4s; }
+  .opt span, .opt b { position: relative; white-space: nowrap; } .opt i { position: absolute; inset: 0; background: rgba(255,249,236,.24); transform: scaleX(0); transform-origin: left; transition: transform 1.1s cubic-bezier(.3,.1,.2,1); }
+  .opt.win { background: var(--warn); color: var(--ink); animation: pop .4s; } .opt.win i { background: rgba(255,255,255,.28); } .opt.lose { opacity: .6; }
+  /* 看顏色 */
+  .word { flex: 1; min-height: 0; display: grid; place-items: center; font-size: 46vh; line-height: 1; } .k0 { color: #FF5A6B; } .k1 { color: #FFC52E; } .k2 { color: #5FA8FF; }
+  .word.pill { flex: 0 1 auto; margin: auto; font-size: 17vh; padding: 4vh 6vw; border-radius: 4vh; } .b0 { background: var(--stop); } .b1 { background: var(--warn); color: var(--ink); } .b2 { background: #2468E8; }
+  /* 炸彈快傳、由小到大 */
+  .cards { display: grid; grid-template-columns: repeat(var(--c), 1fr); gap: 2vh; }
+  .card { position: relative; border-radius: 2.4vh; background: rgba(255,249,236,.12); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 4.6vh; line-height: 1.15; overflow: hidden; }
+  .card b { font-size: 15vh; line-height: 1.05; font-variant-numeric: tabular-nums; } .card em { font-style: normal; font-size: 3.6vh; min-height: 4.4vh; } .card.on { background: var(--warn); color: var(--ink); }
+  .card.ok { background: var(--go); color: var(--ink); } .card.bad { background: var(--stop); color: var(--paper); animation: shake .1s linear 6; }
+  .card svg { position: absolute; top: 1.4vh; right: 1.4vh; width: 7.4vh; fill: currentColor; stroke: currentColor; animation: throb .32s infinite alternate; } .card.bad svg { opacity: 0; } .card .sp { stroke: none; fill: #FF5A2E; }
+  /* 頒獎 */
+  body.show { overflow: hidden; } .champ .beams { opacity: 1; animation-duration: 9s; }
+  .beams { position: fixed; left: 50%; top: 100%; width: 260vmax; height: 260vmax; margin: -130vmax; border-radius: 50%; opacity: .45; z-index: -1; animation: turn 26s linear infinite; background: repeating-conic-gradient(rgba(255,197,46,.2) 0 9deg, transparent 9deg 24deg); }
+  .pod { flex: 1; width: 100%; min-height: 0; display: flex; align-items: flex-end; justify-content: center; gap: 1.4vw; }
+  .col { width: 30vw; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+  .blk { width: 100%; height: 9vh; background: rgba(255,249,236,.14); border-radius: 2vh 2vh 0 0; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; transition: height .5s cubic-bezier(.2,1.5,.4,1), background .2s; }
+  .blk b { font-size: 7vh; line-height: 1; } .blk small { font-size: 4.4vh; line-height: 1.3; } .col.up .blk b { font-size: 11vh; }
+  .col.up .blk { color: var(--ink); } .p0.up .blk { height: 46vh; background: var(--warn); } .p1.up .blk { height: 33vh; background: #D5DCE6; } .p2.up .blk { height: 23vh; background: #E79A5B; }
+  .col .nm { white-space: nowrap; line-height: 1.25; min-height: 9vh; } .nm.q { font-size: 8vh; } .nm u { text-decoration: none; display: inline-block; min-width: 1.1em; color: var(--warn); }
+  .col.spin .blk { background: rgba(255,249,236,.3); animation: shake .12s linear infinite; } .col.land .nm { animation: slam .5s; } .champ .p0 .nm { color: var(--warn); animation: slam .5s, pulse 1s .6s infinite alternate; }
+  .crown { width: 15vh; fill: var(--warn); opacity: 0; } .p0.land .crown, .p0.up .crown { opacity: 1; animation: crown .8s cubic-bezier(.3,1.6,.5,1); }
+  .spk { position: fixed; width: 1.5vh; height: 1.5vh; margin: -.75vh; border-radius: 50%; pointer-events: none; z-index: 5; }
 
   .in { animation: slam .4s; }
   #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; } #flash.go { animation: fl .45s; }
@@ -62,7 +90,11 @@
   [hidden] { display: none !important; }
   @keyframes slam { 0% { transform: scale(1.6); opacity: 0; } 70% { transform: scale(.96); opacity: 1; } }
   @keyframes pop { 50% { transform: scale(1.18); } }
-  @keyframes grow { from { transform: scaleX(0); } }
+  @keyframes grow { from { transform: scaleX(var(--a)); } to { transform: scaleX(var(--b)); } }
+  @keyframes throb { to { transform: scale(1.18) rotate(8deg); } }
+  @keyframes turn { to { transform: rotate(360deg); } }
+  @keyframes pulse { to { transform: scale(1.07); } }
+  @keyframes crown { from { transform: translateY(-50vh) rotate(-30deg); } }
   @keyframes shake { 25% { transform: translateX(-1vh); } 75% { transform: translateX(1vh); } }
   @keyframes tag { 0% { opacity: 0; } 15%, 70% { opacity: 1; } 100% { opacity: 0; } }
   @keyframes fl { from { opacity: .9; } }
@@ -73,7 +105,7 @@
 <main id="main"></main><div id="foot"></div><button id="again" hidden>重新開始</button><div id="flash"></div><div id="off" hidden>和伺服器斷線了，正在重新連線…</div>
 <script>
 const $ = id => document.getElementById(id);
-let ui = 0, S = { ph: '' }, ws, view = '', pressed = {}, blindAt = 0, last10 = false, countT = [];
+let ui = 0, S = { ph: '' }, ws, view = '', pressed = {}, blindAt = 0, last10 = false, countT = [], col = null, busy = false;
 
 /* ============================ 音效 ============================ */
 let ac, out, music, wet, noiseBuf, fin, muted = false;
@@ -84,7 +116,7 @@ function audio() {
     const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5;
     out = ac.createGain(); out.gain.value = muted ? 0 : .9; 
     const pre = ac.createGain(); pre.gain.value = .5; fin = ac.createWaveShaper(); fin.oversample = '2x';      // 柔和限幅，最大聲時才不會爆音
-    fin.curve = Float32Array.from({ length: 4097 }, (_, i) => .95 * Math.tanh((i / 2048 - 1) * 2.1)); out.connect(comp).connect(pre).connect(fin).connect(ac.destination);
+    fin.curve = Float32Array.from({ length: 4097 }, (_, i) => .88 * Math.tanh((i / 2048 - 1) * 2.1)); out.connect(comp).connect(pre).connect(fin).connect(ac.destination);
     music = ac.createGain(); music.connect(out);
     noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const ir = ac.createBuffer(2, ac.sampleRate * 2.4, ac.sampleRate); for (let c = 0; c < 2; c++) { const x = ir.getChannelData(c); for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / x.length, 3); }
@@ -116,17 +148,30 @@ const sfx = {
   siren: () => { const t = now(); for (let i = 0; i < 3; i++) osc(500, t + i * .36, .36, { to: 1100, type: 'sawtooth', lp: 2200, v: .28 }); },
   horn: () => { const t = now(); [147, 175, 220, 294].forEach(f => { osc(f, t, 1.4, { type: 'sawtooth', lp: 1600, v: .22, a: .02, rev: 1 }); }); kick(t); noise(t, .7, { v: .2, f: 3000, rev: 1 }); },
   press: () => { const t = now(); osc(1250, t, .3, { to: 620, type: 'triangle', v: .25, rev: 1 }); },
+  score: n => { const t = now(); for (let i = 0; i < n; i++) { const f = 330 * Math.pow(2, i * 2 / 12); osc(f, t + i * .17, .2, { type: 'triangle', v: .42, rev: 1 }); osc(f * 2, t + i * .17, .07, { type: 'square', lp: 3000, v: .1 }); } const e = t + n * .17 + .05; [392, 494, 587, 784].forEach(f => osc(f, e, 1.1, { type: 'sawtooth', lp: 2200, v: .2, a: .01, rev: 1 })); kick(e); noise(e, .7, { v: .2, f: 3500, rev: 1 }); },
+  ask: () => { const t = now(); osc(587, t, .16, { type: 'triangle', v: .4, rev: 1 }); osc(880, t + .13, .4, { type: 'triangle', v: .4, rev: 1 }); noise(t, .3, { ft: 'bandpass', f: 700, to: 3500, v: .25 }); },
+  hit: () => { const t = now(); kick(t); [392, 523, 659, 1047].forEach(f => osc(f, t, .9, { type: 'sawtooth', lp: 2600, v: .2, a: .01, rev: 1 })); noise(t, .7, { v: .24, f: 3000, rev: 1 }); },
+  quiz: i => { const t = now(), f = 494 * Math.pow(2, i / 12); osc(f, t, .09, { type: 'square', lp: 3000, v: .26 }); osc(f * 1.5, t + .07, .16, { type: 'square', lp: 3000, v: .26, rev: 1 }); },
+  shut: () => { osc(330, now(), .14, { to: 150, type: 'square', lp: 1400, v: .28 }); },
+  pass: k => { const t = now(); osc(420 + k * 45, t, .11, { to: 900 + k * 90, type: 'triangle', v: .3 }); noise(t, .08, { ft: 'bandpass', f: 2500, v: .12 }); },
+  boom: () => { const t = now(); noise(t, 1.1, { ft: 'lowpass', f: 2200, to: 70, v: 1, rev: 1 }); osc(130, t, .9, { to: 26, v: 1 }); osc(70, t, .5, { to: 30, type: 'sawtooth', lp: 500, v: .6 }); },
+  right: i => { const t = now(), f = 523 * Math.pow(2, [0, 2, 4, 7, 9][(i - 1) % 5] / 12 + (Math.floor((i - 1) / 5) % 2)); osc(f, t, .16, { type: 'triangle', v: .34, rev: 1 }); },
+  set: () => { const t = now(); [784, 988, 1175, 1568].forEach((f, i) => osc(f, t + i * .06, .26, { type: 'triangle', v: .34, rev: 1 })); },
+  wrong: () => { const t = now(); [0, .15].forEach(x => { osc(185, t + x, .13, { type: 'sawtooth', lp: 1500, v: .4 }); osc(131, t + x, .13, { type: 'square', lp: 1200, v: .26 }); }); },
+  place: at => { const t = now(), N = at === 2 ? [392, 523, 659] : [440, 587, 740, 880]; kick(t); N.forEach((f, i) => [1, 1.006, .5].forEach(k => osc(f * k, t + i * .1, 1, { type: 'sawtooth', lp: 3000, v: .26, rev: 1 }))); noise(t, .8, { v: .25, f: 3000, rev: 1 }); sfx.clap(1.6, .5); },
+  clap: (d, v) => { const t = now() + .15; for (let i = 0; i < d * 42; i++) { const x = Math.random() * d; noise(t + x, .035, { ft: 'bandpass', f: 900 + Math.random() * 1500, q: 1.2, v: v * (1 - .7 * x / d) * (.4 + Math.random() * .6) }); } },
+  fire: () => { const t = now(); osc(500, t, .4, { to: 1900, v: .07 }); noise(t + .4, .7, { ft: 'lowpass', f: 3000, to: 200, v: .42, rev: 1 }); for (let i = 0; i < 7; i++) noise(t + .5 + Math.random() * .5, .03, { v: .14, f: 5000 }); },
   tick: (hi) => { osc(hi ? 2100 : 1500, now(), .05, { type: 'square', v: .22, rev: 1 }); },
-  roll: d => { const t = now(); for (let x = 0; x < d; x += .055) noise(t + x, .07, { ft: 'bandpass', f: 260, q: .8, v: .12 + .4 * x / d }); },
-  win: () => { const t = now(), q = .234; [[392, 0], [392, .5], [392, 1], [523, 1.5], [659, 3], [587, 4], [659, 4.5], [784, 5.5]].forEach(([f, b], i) => { [1, 1.006, .5].forEach(k => osc(f * k, t + b * q, i > 6 ? 1.8 : .34, { type: 'sawtooth', lp: 3000, v: .2, rev: 1 })); kick(t + b * q); }); noise(t + 5.5 * q, 2.6, { v: .25, f: 2500, rev: 1 }); }
+  roll: d => { const t = now(); for (let x = 0; x < d; x += .055) { noise(t + x, .08, { ft: 'lowpass', f: 700 + 900 * x / d, v: .35 + .75 * x / d }); osc(96, t + x, .07, { to: 70, v: .14 + .4 * x / d }); } },
+  win: () => { const t = now(), q = .234; [[392, 0], [392, .5], [392, 1], [523, 1.5], [659, 3], [587, 4], [659, 4.5], [784, 5.5]].forEach(([f, b], i) => { [1, 1.006, .5].forEach(k => osc(f * k, t + b * q, i > 6 ? 1.8 : .34, { type: 'sawtooth', lp: 3400, v: .32, rev: 1 })); kick(t + b * q); }); noise(t + 5.5 * q, 2.6, { v: .25, f: 2500, rev: 1 }); sfx.clap(5, .42); }
 };
 /* 配樂：綠燈時越跑越快，紅燈瞬間切掉只剩心跳 */
 const seq = { mode: '', step: 0, at: 0 };
 function mode(m) {
   if (!ac) return; seq.mode = m; seq.at = Math.max(seq.at && m === 'run' && seq.keep ? seq.at : 0, now() + .02);
-  music.gain.cancelScheduledValues(now()); music.gain.setTargetAtTime(m === 'run' ? 1.3 : 0, now(), .012); if (m !== 'run') seq.step = 0;
+  music.gain.cancelScheduledValues(now()); music.gain.setTargetAtTime(m === 'run' || m === 'think' || m === 'party' ? 1.3 : 0, now(), .012); if (m !== 'run') seq.step = 0;
 }
-const lead = () => S.prog ? Math.max(0, ...S.prog) : 0;
+const lead = () => S.type === 'race' ? (S.prog ? Math.max(0, ...S.prog) : 0) : Math.min(100, S.heat || 0);      // 配樂的緊張程度：木頭人看領先的桌，其他關看時間
 const BASS = [0, 0, 12, 0, 0, 13, 0, 12, 0, 0, 12, 0, 1, 0, 13, 1];
 setInterval(() => {
   if (!ac || !seq.mode) return;
@@ -143,6 +188,15 @@ setInterval(() => {
       if (L > 30 || last10) osc(nt * (i % 3 ? 6 : 8), t, .08, { type: 'square', lp: 2400, v: .07 + L * .0006, bus: music });
       if (last10 && i % 4 === 0) osc(1900, t, .04, { type: 'square', v: .2, bus: music });
       seq.at += 15 / bpm;
+    } else if (seq.mode === 'think') {         // 跟大家一樣：低低的倒數，剩 4 秒變快
+      const hot = S.q && S.q.left < 4.2, n = 110 * Math.pow(2, [0, 7, 3, 7, 0, 8, 3, 6][i % 8] / 12);
+      if (i % 4 === 0 || hot && i % 2 === 0) kick(t, music, .55); osc(n * 2, t, .18, { type: 'triangle', v: .34, bus: music }); if (i % 4 === 0) osc(n, t, .5, { type: 'sawtooth', lp: 420, v: .34, bus: music });
+      noise(t, .03, { v: i % 2 ? .1 : .05, f: 7000, bus: music }); seq.at += hot ? .13 : .2;
+    } else if (seq.mode === 'party') {         // 冠軍出來後的慶祝音樂
+      const c = [[262, 330, 392], [220, 262, 330], [175, 220, 262], [196, 247, 294]][Math.floor(seq.step / 16.01) % 4], n = c[i % 3] * (i % 8 > 4 ? 4 : 2);
+      if (i % 4 === 0) { kick(t, music, .75); osc(c[0] / 2, t, .2, { type: 'sawtooth', lp: 700, v: .4, bus: music }); } if (i % 8 === 4) noise(t, .14, { ft: 'bandpass', f: 1700, v: .5, bus: music });
+      noise(t, .04, { v: i % 4 === 2 ? .16 : .06, f: 8000, bus: music }); osc(n, t, .16, { type: 'square', lp: 3000, v: .14, bus: music }); if (i % 8 === 0) c.forEach(f => osc(f, t, .7, { type: 'sawtooth', lp: 1800, v: .13, bus: music }));
+      seq.at += 15 / 126;
     } else if (seq.mode === 'heart') { heart(t, .8); if (seq.step > 1) osc(1180, t, .5, { v: .035, rev: 1 }); seq.at += last10 ? .5 : .74; }
     else if (seq.mode === 'liar') {           // 心跳十秒：故意忽快忽慢，騙大家數錯
       const el = (performance.now() - blindAt) / 1000; heart(t, .85); if (Math.random() < .6) osc(1500, t, .05, { type: 'square', v: .13, rev: 1 }); osc(55, t, 1.4, { type: 'sawtooth', lp: 200, v: .16, a: .4 });
@@ -158,23 +212,25 @@ function connect() {
   ws.onmessage = e => on(JSON.parse(e.data));
   ws.onclose = () => { $('off').hidden = false; mode(''); setTimeout(connect, 800); };
 }
-const cmd = t => ws && ws.readyState === 1 && ws.send(JSON.stringify({ t }));
+const cmd = (t, o) => ws && ws.readyState === 1 && ws.send(JSON.stringify({ t, ...o }));
+const wait = (f, s) => countT.push(setTimeout(f, s * 1000));
+const icons = n => [...Array(n).keys()];
 function on(m) {
-  if (m.t === 's') { const was = S.ph, wr = S.reveal; Object.assign(S, m); if (was !== S.ph) enter(was); else if (S.ph === 'final' && wr !== S.reveal) view = ''; draw(); }
+  if (m.t === 's') { const was = S.ph + S.st, wr = S.reveal; Object.assign(S, m); if (was !== S.ph + S.st) enter(); else if (S.ph === 'final' && wr !== S.reveal) view = ''; draw(); }
   if (m.t === 'light') light(m.l);
-  if (m.t === 'blind') { blindAt = performance.now(); pressed = {}; tickBlind(); }
+  if (m.t === 'blind') { blindAt = performance.now() - (m.ago || 0); if (!m.ago) pressed = {}; tickBlind(); }
+  if (m.t === 'color') { col = { list: m.list, t0: performance.now() - m.ago, i: -1, gap: false }; tickColor(); }
   if (m.t === 'ev') ev(m);
 }
 function enter() {
-  view = ''; countT.forEach(clearTimeout); countT = [];
-  if (S.ph !== 'play') { document.body.className = ''; mode(''); last10 = false; }
+  view = ''; countT.forEach(clearTimeout); countT = []; busy = false; $('main').classList.remove('champ');
+  if (S.ph !== 'play') { document.body.className = ''; mode(''); last10 = false; col = null; }
   if (S.ph === 'intro') S.tried ? sfx.finish() : sfx.horn();
-  if (S.ph === 'count') { pressed = {}; [0, 1, 2].forEach(n => countT.push(setTimeout(() => { $('main').innerHTML = `<div class="h2">${S.tryout ? '試玩，' : ''}${S.type === 'race' ? '手指放好' : `看好時鐘，數 ${S.target} 秒`}</div><div class="clock in">${3 - n}</div>`; sfx.drum(); }, n * 1000))); }
-  if (S.ph === 'result') { sfx.horn(); }
-  if (S.ph === 'final') { sfx.roll(2.2); }
+  if (S.ph === 'count') { pressed = {}; icons(3).forEach(n => wait(() => { $('main').innerHTML = `<div class="h2">${S.tryout ? '試玩：' : ''}${S.ready}</div><div class="clock in">${3 - n}</div>`; sfx.drum(); }, n)); }
+  if (S.ph === 'play' && ['bomb', 'order', 'color'].includes(S.type)) { sfx.go(); mode('run'); }
+  if (S.ph === 'final') { document.body.className = 'show'; sfx.roll(2.2); }
 }
 function flash() { const f = $('flash'); f.className = ''; void f.offsetWidth; f.className = 'go'; }
-let firstGreen = true;
 function light(l) {
   S.light = l; document.body.className = l;
   if (l === 'green') { if (seq.mode !== 'run') sfx.go(); mode('run'); }
@@ -183,23 +239,30 @@ function light(l) {
   const c = document.querySelector('.cmd'); if (c) c.textContent = CMD[l];
 }
 const CMD = { green: '衝！', yellow: '小心…', red: '停！不准碰', '': '' };
+function pop(e, c, ms) { if (!e) return; e.classList.remove(c); void e.offsetWidth; e.classList.add(c); clearTimeout(e['t' + c]); e['t' + c] = setTimeout(() => e.classList.remove(c), ms); }
 function ev(m) {
   if (m.k === 'foul') {
-    sfx.foul(); const L = $('l' + m.team); if (!L) return;
-    L.classList.remove('bad'); void L.offsetWidth; L.classList.add('bad'); setTimeout(() => L.classList.remove('bad'), 700);
+    sfx.foul(); const L = $('l' + m.team); if (!L) return; pop(L, 'bad', 700);
     const old = L.querySelector('.tag'); const n = m.n + (old ? +old.dataset.n : 0); if (old) old.remove();
     const g = document.createElement('div'); g.className = 'tag'; g.dataset.n = n; g.textContent = n + ' 人亂動'; const x = S.prog[m.team];
     if (x > 60) g.style.right = `calc(${100 - x}% + 8vh)`; else g.style.left = `calc(${x}% + 9vh)`;
     L.querySelector('.track').append(g); setTimeout(() => g.remove(), 1300);
   }
-  if (m.k === 'finish') { sfx.finish(); }
+  if (m.k === 'finish') sfx.finish();
   if (m.k === 'last10') { last10 = true; sfx.siren(); }
-  if (m.k === 'press') { pressed[m.team] = (pressed[m.team] || 0) + 1; sfx.press(); const e = $('c' + m.team); if (e) { e.querySelector('b').textContent = `${pressed[m.team]}/${S.size[m.team]}`; e.classList.remove('hit'); void e.offsetWidth; e.classList.add('hit'); } }
+  if (m.k === 'press') { pressed[m.team] = (pressed[m.team] || 0) + 1; sfx.press(); const e = $('c' + m.team); if (e) { if (S.type === 'blind') e.querySelector('b').textContent = `${pressed[m.team]}/${S.size[m.team]}`; pop(e, 'hit', 350); } }
+  if (m.k === 'pass') { sfx.pass(m.team); pop($('k' + m.team), 'ok', 260); }
+  if (m.k === 'boom') { sfx.boom(); const e = $('k' + m.team); pop(e, 'bad', 1250); burst(e, 16, ['#FFC52E', '#FF5A2E', '#FFF9EC']); }
+  if (m.k === 'right') { m.all ? sfx.set() : sfx.right(m.i); pop($('k' + m.team), 'ok', 260); }
+  if (m.k === 'wrong') { sfx.wrong(); pop($('k' + m.team), 'bad', 1250); }
 }
 
 /* ============================ 畫面 ============================ */
 const svg = rows => { const n = rows.length; let d = ''; rows.forEach((r, y) => [...r].forEach((c, x) => { if (c === '1') d += `M${x + 2} ${y + 2}h1v1h-1z`; })); return `<svg viewBox="0 0 ${n + 4} ${n + 4}" shape-rendering="crispEdges"><path d="${d}"/></svg>`; };
-const F = $('foot');
+const F = $('foot'), foot = t => { if (F.dataset.t !== t) { F.dataset.t = t; F.textContent = t; } };
+const CN = ['紅', '黃', '藍'], nums = a => a && a.length ? a.join('、') : '－';
+const notesOf = d => (d.notes || []).map(n => `<span class="${n.ok ? 'ok' : ''}">${n.text}</span>`);
+const PLAY = { race: drawRace, blind: drawBlind, vote: drawVote, color: drawColor, bomb: drawCards, order: drawCards };
 function draw() {
   const M = $('main'), p = S.ph; $('again').hidden = p === 'lobby';
   if (p === 'lobby') {
@@ -207,35 +270,29 @@ function draw() {
     M.innerHTML = `<div class="lobby"><div class="qr">${u ? svg(u.qr) : '<div style="width:62vh;height:62vh;display:grid;place-items:center;color:#17141F;font-size:4vh">正在準備網址…<br>約 1～2 分鐘</div>'}</div>
       <div class="side"><div class="h2">拿手機掃我進場</div><div class="h3">${u && u.how === 'wifi' ? '手機要先連上同一個 Wi-Fi' : '用自己的網路就可以'}</div><div class="url">${u ? u.url : ''}</div>
       <div class="seats">${S.size.slice(1).map((x, i) => `<div class="seat ${x ? 'on' : ''}">${i + 1} 桌<b>${x}</b></div>`).join('')}</div><div class="h3">同桌選同一個號碼，分數一起算<br>已進場 ${n} 人</div></div></div>`;
-    F.textContent = '空白鍵：開始　T：試聲音　F：全螢幕　M：靜音' + (S.urls && S.urls.length > 1 ? '　W：手機連不上就換一個網址' : ''); return;
+    return foot(`空白鍵：開始　數字鍵 1～${S.last + 1}：直接選關　T：試聲音　F：全螢幕　M：靜音` + (S.urls && S.urls.length > 1 ? '　W：手機連不上就換一個網址' : ''));
   }
   if (p === 'intro') {
-    const k = 'i' + S.st + S.tried, first = S.canTry && !S.tried;
+    const k = 'i' + S.st + S.tried, first = S.canTry && !S.tried, again = S.canTry && S.tried;
     if (view !== k) {
-      view = k; const d = S.detail || {}, n = [];
-      if (S.canTry && S.tried && d.order && d.order.length) { n.push(`<span class="ok">${S.type === 'race' ? '跑最遠' : '最準'}：第 ${d.order[0]} 桌</span>`); if (d.foul) n.push(`<span>紅燈亂動最多：第 ${d.foul.team} 桌，${d.foul.n} 次</span>`); }
-      M.innerHTML = `<div class="h3">第 ${S.st + 1} 關${S.mult > 1 ? '　分數雙倍' : ''}${S.canTry && S.tried ? '　' + S.name : ''}</div><div class="h1 in" style="font-size:15vh">${S.canTry && S.tried ? '接下來正式算分' : S.name}</div>${n.length ? `<div class="notes">${n.join('')}</div>` : ''}<ol>${S.rules.map(r => `<li>${r}</li>`).join('')}</ol>${first ? '<div class="h3 tip">先試玩一次，不算分</div>' : ''}`;
+      view = k; const d = S.detail || {}, n = notesOf(d); if (again && d.first && d.first.length) n.unshift(`<span class="ok">試玩第一：第 ${nums(d.first)} 桌</span>`);
+      M.innerHTML = `<div class="h3">第 ${S.st + 1} 關，共 ${S.last + 1} 關${S.mult > 1 ? '　分數雙倍' : ''}${again ? '　' + S.name : ''}</div><div class="h1 in" style="font-size:15vh">${again ? '接下來正式算分' : S.name}</div>${again && n.length ? `<div class="notes">${n.slice(0, 2).join('')}</div>` : ''}<ol>${S.rules.map(r => `<li>${r}</li>`).join('')}</ol>${first ? '<div class="h3 tip">先試玩一次，不算分</div>' : ''}`;
     }
-    F.textContent = first ? '念完規則，空白鍵：先試玩一次　S：跳過試玩，直接正式開始' : '空白鍵：正式開始' + (S.canTry ? '　P：再試玩一次' : ''); return;
+    return foot((first ? '念完規則，空白鍵：先試玩一次　S：跳過試玩，直接正式開始' : '空白鍵：正式開始' + (S.canTry ? '　P：再試玩一次' : '')) + `　數字鍵 1～${S.last + 1}：換別關`);
   }
-  if (p === 'count') { F.textContent = 'R：這關重來'; return; }
-  if (p === 'play') { F.textContent = 'R：這關重來　M：靜音'; return S.type === 'race' ? drawRace() : drawBlind(); }
+  if (p === 'count') return foot('R：這關重來');
+  if (p === 'play') { if (S.type !== 'vote') foot('R：這關重來　M：靜音'); return PLAY[S.type](); }
   if (p === 'result') {
-    if (view === 'r' + S.st) return; view = 'r' + S.st; const L = [...S.on].sort((a, b) => S.tot[b] - S.tot[a] || a - b), mx = Math.max(1, ...S.tot), d = S.detail || {}, sec = m => (m / 1000).toFixed(2) + ' 秒';
-    const notes = S.type === 'race' ? (d.foul ? `<span>最會害人：第 ${d.foul.team} 桌，亂動 ${d.foul.n} 次</span>` : '') : (d.best ? `<span class="ok">全場最準：第 ${d.best.team} 桌，${sec(d.best.ms)}</span>` : '') + (d.worst && d.worst.e > 1000 ? `<span>最離譜：第 ${d.worst.team} 桌，${sec(d.worst.ms)}</span>` : '');
-    M.innerHTML = `<div class="h2">${S.name}　這關第一：第 ${d.order && d.order[0] || '－'} 桌</div>${notes ? `<div class="notes">${notes}</div>` : ''}<div class="rank">${L.map(t => `<div class="row"><span>${t} 桌</span><div><i style="width:${S.tot[t] / mx * 100}%"></i></div><span>${S.tot[t]}</span><em>+${S.gain[t]}</em></div>`).join('')}</div>`;
-    F.textContent = S.st < S.last ? '空白鍵：下一關　R：這關重來（會收回這關的分數）' : '空白鍵：頒獎　R：這關重來（會收回這關的分數）'; return;
+    if (view === 'r' + S.st) return; view = 'r' + S.st; const L = [...S.on].sort((a, b) => S.tot[b] - S.tot[a] || a - b), mx = Math.max(1, ...S.tot), d = S.detail || {}, n = notesOf(d);
+    M.innerHTML = `<div class="h2">${S.name}　這關第一：第 ${nums(d.first)} 桌</div>${n.length ? `<div class="notes">${n.join('')}</div>` : ''}<div class="rank">${L.map((t, i) => { const at = .3 + (L.length - 1 - i) * .17;
+      return `<div class="row ${d.first && d.first.includes(t) ? 'top1' : ''}"><span>${t} 桌</span><div><i style="--a:${(S.tot[t] - S.gain[t]) / mx};--b:${S.tot[t] / mx};animation-delay:${at}s"></i></div><span>${S.tot[t]}</span><em style="animation-delay:${at}s">+${S.gain[t]}</em></div>`; }).join('')}</div>`;
+    wait(() => sfx.score(L.length), .3);
+    return foot(S.st < S.last ? '空白鍵：下一關　R：這關重來（會收回這關的分數）' : '空白鍵：頒獎　R：這關重來（會收回這關的分數）');
   }
-  if (p === 'final') {
-    if (view === 'f' + S.reveal) return; view = 'f' + S.reveal;
-    const R = [...new Set(S.on.map(t => S.tot[t]))].sort((a, b) => b - a).slice(0, 3), at = R.length - S.reveal;
-    if (!S.reveal) { M.innerHTML = '<div class="h1 in">結果揭曉</div>'; F.textContent = '空白鍵：從第三名開始公布'; return; }
-    const g = S.on.filter(t => S.tot[t] === R[at]), txt = '第 ' + g.join('、') + ' 桌';
-    M.innerHTML = `<div class="h2">${['冠軍', '第二名', '第三名'][at]}</div><div class="in" style="line-height:1.1;font-size:min(${at ? 24 : 34}vh, ${90 / txt.length}vw)">${txt}</div><div class="h3">${R[at]} 分</div>`;
-    if (at) { sfx.finish(); countT.push(setTimeout(() => sfx.roll(1.6), 900)); F.textContent = '空白鍵：公布下一個'; }
-    else { sfx.win(); flash(); conf(); F.textContent = '結束！再玩一場就按右下角「重新開始」'; }
-  }
+  if (p === 'final') { if (view !== 'f' + S.reveal) { view = 'f' + S.reveal; award(); } }
 }
+const chips = f => `<div class="chips">${S.on.map(t => `<div class="seat" id="c${t}">${t} 桌<b>${f(t)}</b></div>`).join('')}</div>`;
+function setChips(f) { S.on.forEach(t => { const e = $('c' + t); if (e) { const b = e.querySelector('b'), x = String(f(t)); if (b.textContent !== x) b.textContent = x; } }); }
 function drawRace() {
   if (view !== 'race' + S.on.join()) {
     view = 'race' + S.on.join(); $('main').innerHTML = `<div class="race"><div class="top"><div class="cmd">${CMD[S.light] || ''}</div><div class="clk"></div></div><div class="lanes" style="--n:${Math.max(1, S.on.length)}">${S.on.map(t =>
@@ -251,7 +308,7 @@ function drawRace() {
 }
 function drawBlind() {
   if (view === 'blind') return; view = 'blind';
-  $('main').innerHTML = `<div class="chips">${S.on.map(t => `<div class="seat" id="c${t}">${t} 桌<b>0/${S.size[t]}</b></div>`).join('')}</div><div class="clock" id="ck">0.0</div><div class="h2" id="cm">時鐘快要消失了</div>`;
+  $('main').innerHTML = `${chips(t => `0/${S.size[t]}`)}<div class="clock" id="ck">0.0</div><div class="h2" id="cm">時鐘快要消失了</div>`;
 }
 let lastSec = -1;
 function tickBlind() {
@@ -262,18 +319,88 @@ function tickBlind() {
   }
   requestAnimationFrame(tickBlind);
 }
-function conf() { const C = ['#FFC52E', '#E3142E', '#00B85C', '#FFF9EC']; for (let n = 0; n < 110; n++) { const e = document.createElement('div'); e.className = 'conf'; e.style.cssText = `left:${Math.random() * 100}vw;background:${C[n % 4]};animation-duration:${2.4 + Math.random() * 2.6}s;animation-delay:${Math.random() * 1.4}s`; e.onanimationend = () => e.remove(); document.body.append(e); } }
+
+/* 跟大家一樣 */
+function drawVote() {
+  const q = S.q; if (!q) return; const k = 'v' + q.id;
+  if (view !== k && view !== k + 's') {
+    view = k; lastSec = -1; document.body.className = ''; mode('think'); sfx.ask();
+    $('main').innerHTML = `${chips(() => '')}<div class="h3">${S.tryout ? '試玩　' : `第 ${q.i + 1} 題，共 ${q.n} 題　`}<span id="vl"></span></div><div class="h1 in" style="font-size:min(13vh, ${88 / q.text.length}vw)">${q.text}</div><div class="opts">${q.opts.map((o, i) => `<div class="opt" id="o${i}"><i></i><span>${o}</span><b></b></div>`).join('')}</div>`;
+  }
+  if (!q.show) {
+    setChips(t => `${q.voted[t]}/${S.size[t]}`); const s = Math.ceil(q.left); $('vl').textContent = s ? `剩 ${s} 秒` : '時間到';
+    if (s !== lastSec) { lastSec = s; if (s <= 4 && s) sfx.tick(1); } return foot('猜全場最多人會選哪個，時間到之前都能改　R：這關重來');
+  }
+  if (view === k) {                      // 公布：長條先長出來，1.2 秒後才亮出答案
+    view = k + 's'; mode(''); $('vl').textContent = '看大家選了什麼'; const mx = Math.max(1, ...q.count); busy = true; sfx.roll(1.15);
+    q.opts.forEach((_, i) => { const e = $('o' + i); e.classList.add('go'); e.querySelector('i').style.transform = `scaleX(${q.count[i] / mx})`; });
+    wait(() => {
+      busy = false; q.opts.forEach((_, i) => { const e = $('o' + i); e.querySelector('b').textContent = q.count[i] + ' 人'; e.classList.add(q.win.includes(i) ? 'win' : 'lose'); });
+      $('vl').textContent = q.win.length > 1 ? '平手，都算猜中' : q.win.length ? '最多人選這個' : '沒有人選'; setChips(t => `${q.hit[t]} 人中`); S.on.forEach(t => $('c' + t) && $('c' + t).classList.toggle('on', q.hit[t] > 0)); sfx.hit(); flash();
+    }, 1.2);
+  }
+  foot(q.i + 1 < q.n ? '主持人可以聊兩句，空白鍵：下一題' : '空白鍵：看這關成績');
+}
+
+/* 看顏色，別看字 */
+function drawColor() { if (view !== 'color') { view = 'color'; $('main').innerHTML = `${chips(() => 0)}<div class="word" id="cw"></div><div class="h2" id="cm">按顏色，別看字</div>`; } setChips(t => S.live[t]); lead4('c'); }
+function tickColor() {
+  if (!col || S.ph !== 'play' || S.type !== 'color') return; requestAnimationFrame(tickColor); const w = $('cw'); if (!w) return;
+  const t = performance.now() - col.t0; let i = -1; col.list.forEach((q, k) => { if (t >= q.at) i = k; }); if (i < 0) return; const q = col.list[i];
+  if (i !== col.i) { col.i = i; col.gap = false; w.className = 'word in k' + q.c; w.textContent = CN[q.w]; $('cm').textContent = `${S.tryout ? '試玩　' : ''}第 ${i + 1} 題，共 ${col.list.length} 題`; sfx.quiz(i); }
+  if (!col.gap && t > q.at + q.ms) { col.gap = true; w.className = 'word pill b' + q.c; w.textContent = `是${CN[q.c]}色`; sfx.shut(); }
+}
+function lead4(p) { const mx = Math.max(...S.on.map(t => S.live[t])); S.on.forEach(t => { const e = $(p + t); if (e) e.classList.toggle('on', mx > 0 && S.live[t] === mx); }); }
+
+/* 炸彈快傳、由小到大：每桌一格 */
+const BOMB = '<svg viewBox="0 0 100 100"><circle cx="44" cy="60" r="35"/><path d="M66 34l12-12" stroke-width="10" stroke-linecap="round"/><circle class="sp" cx="84" cy="16" r="10"/></svg>';
+function drawCards() {
+  const k = S.type + S.on.join(), n = S.on.length;
+  if (view !== k) { view = k; $('main').innerHTML = `<div class="race"><div class="top"><div class="cmd">${S.type === 'bomb' ? '變紅快點 3 下' : '從最小的開始按'}</div><div class="clk"></div></div><div class="cards" style="--c:${n > 4 ? Math.ceil(n / 2) : Math.max(1, n)}">${S.on.map(t => `<div class="card ${S.type}" id="k${t}"><span>${t} 桌</span><b>0</b><em></em>${S.type === 'bomb' ? BOMB : ''}</div>`).join('')}</div></div>`; }
+  S.on.forEach(t => { const e = $('k' + t); if (!e) return; const b = e.querySelector('b'), m = e.querySelector('em'), x = String(S.live[t]), y = S.sub[t] || ''; if (b.textContent !== x) b.textContent = x; if (m.textContent !== y) m.textContent = y; });
+  lead4('k'); document.querySelector('.clk').textContent = (S.tryout ? '試玩 ' : '') + '剩 ' + Math.ceil(S.left);
+}
+
+/* ============================ 頒獎 ============================ */
+const CROWN = '<svg class="crown" viewBox="0 0 100 70"><path d="M8 62L2 16l25 20L50 4l23 32 25-20-6 46z"/></svg>';
+function award() {
+  const M = $('main'), R = [...new Set(S.on.map(t => S.tot[t]))].sort((a, b) => b - a), top = R.slice(0, 3), at = top.length - S.reveal, who = i => S.on.filter(t => S.tot[t] === top[i]).join('、');
+  countT.forEach(clearTimeout); countT = []; busy = false; mode(''); M.classList.remove('champ');
+  if (!S.reveal) { M.innerHTML = '<div class="beams"></div><div class="h1 in">結果揭曉</div><div class="h3">從第三名開始公布</div>'; return foot('空白鍵：開始公布'); }
+  if (at < 0) {
+    const L = [...S.on].sort((a, b) => S.tot[b] - S.tot[a] || a - b), mx = Math.max(1, ...S.tot);
+    M.innerHTML = `<div class="h2">全部名次</div><div class="rank">${L.map((t, i) => `<div class="row ${S.tot[t] === R[0] ? 'top1' : ''}"><span>${t} 桌</span><div><i style="--a:0;--b:${S.tot[t] / mx};animation-delay:${i * .08}s"></i></div><span>${S.tot[t]}</span><em style="animation-delay:${i * .08}s">第 ${1 + S.on.filter(x => S.tot[x] > S.tot[t]).length} 名</em></div>`).join('')}</div>`;
+    sfx.finish(); return foot('結束！再玩一場就按右下角「重新開始」');
+  }
+  const name = i => { const x = who(i); return `<div class="nm" style="font-size:min(${[17, 13, 11][i]}vh, ${46 / (x.length + 3)}vw)">第 ${x} 桌</div>`; };
+  M.innerHTML = `<div class="beams"></div><div class="pod">${[1, 0, 2].filter(i => i < top.length).map(i => `<div class="col p${i} ${i > at ? 'up' : ''}" id="p${i}">${i === 0 ? CROWN : ''}${i > at ? name(i) : `<div class="nm q">${i === at ? '第 <u>?</u> 桌' : ''}</div>`}<div class="blk"><b>${i + 1}</b><small>${i > at ? top[i] + ' 分' : ''}</small></div></div>`).join('')}</div>`;
+  const e = $('p' + at), u = e.querySelector('u'), all = S.on; let gap = .06, t = .1, n = 0; busy = true; e.classList.add('spin'); foot(['冠軍是…', '第二名是…', '第三名是…'][at]); sfx.roll(1.75);
+  const spin = () => { let x; do { x = all[Math.floor(Math.random() * all.length)]; } while (all.length > 1 && String(x) === u.textContent); u.textContent = x; sfx.tick(n++ % 2); };      // 桌號快速跳動，越來越慢
+  while (t < 1.7) { wait(spin, t); t += gap; gap *= 1.13; }
+  wait(() => {
+    busy = false; e.classList.remove('spin'); e.querySelector('.nm').outerHTML = name(at); e.querySelector('small').textContent = top[at] + ' 分'; e.classList.add('up', 'land'); burst(e, at ? 26 : 60, C4);
+    if (at) { sfx.place(at); return foot('空白鍵：公布下一個'); }
+    flash(); sfx.win(); M.classList.add('champ'); conf(150); for (let i = 0; i < 9; i++) wait(() => { firework(); if (i < 6) sfx.fire(); }, 1.2 + i * .75); wait(() => conf(90), 3); wait(() => { seq.step = 0; mode('party'); }, 3.1); foot('恭喜冠軍！空白鍵：看全部名次');
+  }, 1.85);
+}
+const C4 = ['#FFC52E', '#E3142E', '#00B85C', '#FFF9EC', '#5FA8FF'];
+function burst(el, n, cs) { if (!el) return; const r = el.getBoundingClientRect(); sparks(r.left + r.width / 2, r.top + r.height * .3, n, cs, Math.max(160, r.width * .8)); }
+function sparks(x, y, n, cs, R) { for (let i = 0; i < n; i++) { const e = document.createElement('div'), a = Math.random() * 6.283, d = R * (.35 + Math.random() * .65); e.className = 'spk'; e.style.cssText = `left:${x}px;top:${y}px;background:${cs[i % cs.length]}`; document.body.append(e);
+  e.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d + R * .35}px) scale(.2)`, opacity: 0 }], { duration: 700 + Math.random() * 600, easing: 'cubic-bezier(.1,.7,.3,1)' }).onfinish = () => e.remove(); } }
+const firework = () => { const c = C4[Math.floor(Math.random() * 5)]; sparks(innerWidth * (.08 + Math.random() * .84), innerHeight * (.08 + Math.random() * .35), 34, [c, c, '#FFF9EC'], innerHeight * .24); };
+function conf(k) { for (let n = 0; n < k; n++) { const e = document.createElement('div'); e.className = 'conf'; e.style.cssText = `left:${Math.random() * 100}vw;background:${C4[n % 5]};animation-duration:${2.4 + Math.random() * 2.6}s;animation-delay:${Math.random() * 1.4}s`; e.onanimationend = () => e.remove(); document.body.append(e); } }
 
 /* ============================ 操作 ============================ */
 let lastKey = 0;
 const swapUrl = () => { ui++; draw(); };
 addEventListener('keydown', e => {
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; audio();
-  if ([' ', 'Enter', 'ArrowRight', 'PageDown'].includes(e.key)) { e.preventDefault(); if (Date.now() - lastKey < 400) return; lastKey = Date.now(); if (S.ph === 'lobby' && !S.on.length) { F.textContent = '還沒有人進場'; return; } return cmd('next'); }
+  if ([' ', 'Enter', 'ArrowRight', 'PageDown'].includes(e.key)) { e.preventDefault(); if (Date.now() - lastKey < 400 || busy) return; lastKey = Date.now(); if (S.ph === 'lobby' && !S.on.length) { foot('還沒有人進場'); return; } return cmd('next'); }
+  if (/^[1-9]$/.test(e.key) && (S.ph === 'intro' || S.ph === 'lobby' && S.on.length)) return cmd('goto', { n: +e.key });
   if (S.ph === 'intro' && e.code === 'KeyP') cmd('try');
   if (S.ph === 'intro' && e.code === 'KeyS') cmd('skip');
   if (e.code === 'KeyR') { if (confirm('這一關要重來嗎？')) cmd('redo'); }
-  if (e.code === 'KeyM') { muted = !muted; if (out) out.gain.value = muted ? 0 : .9; F.textContent = muted ? '已靜音，再按 M 打開' : '聲音已打開'; }
+  if (e.code === 'KeyM') { muted = !muted; if (out) out.gain.value = muted ? 0 : .9; foot(muted ? '已靜音，再按 M 打開' : '聲音已打開'); }
   if (e.code === 'KeyF') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
   if (e.code === 'KeyT' && S.ph === 'lobby') { sfx.go(); setTimeout(() => sfx.warn(.8), 900); setTimeout(() => sfx.stop(), 1700); }
   if (e.code === 'KeyW' && S.ph === 'lobby') swapUrl();
