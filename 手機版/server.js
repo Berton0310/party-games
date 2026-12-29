@@ -7,7 +7,7 @@ const QRCode = require('./qr/index.js'), QRLevel = require('./qr/QRErrorCorrectL
 const arg = n => { const i = process.argv.indexOf('--' + n); return i < 0 ? null : process.argv[i + 1] || true; };
 const PORT = +(arg('port') || 8090);
 const KEY = String(arg('key') || crypto.randomBytes(9).toString('hex'));   // 只有大螢幕知道，手機不能操控流程
-const TEAMS = 10;
+const TEAMS = 8;             // 總共幾桌（最多 10）
 
 /* ================= 想調難度，改這裡 ================= */
 const STAGES = [
@@ -20,7 +20,7 @@ const STAGES = [
   { type: 'race', name: '瘋狂木頭人', mult: 2, need: 170, green: [1.5, 3.5], red: [1.2, 2.8], warn: 0.45, fake: 0.4, grace: 320,
     rules: ['燈變得更快', '黃燈會騙人，閃了不一定變紅', '分數雙倍，最後翻盤機會'] }
 ];
-const POINTS = [10, 8, 6, 5, 4, 3, 2, 1, 1, 1];
+const POINTS = [10, 8, 6, 5, 4, 3, 2, 1, 1, 1];      // 第一名到第十名的分數
 const PENALTY = 24;          // 一個人違規，整桌倒退 24 ÷ 人數（%）
 const MAX_LOSS = 12;           // 一次紅燈，整桌最多倒退幾 %
 const MAX_TAPS = 14;         // 每支手機每秒最多算幾下
@@ -91,7 +91,7 @@ const toAll = o => { const s = JSON.stringify(o); clients.forEach(c => c.send(s)
 const toScreen = o => { const s = JSON.stringify(o); clients.forEach(c => c.screen && c.send(s)); };
 const toPhone = o => { const s = JSON.stringify(o); clients.forEach(c => !c.screen && c.send(s)); };
 
-const pub = () => ({ t: 's', ph: G.ph, st: G.st, last: STAGES.length - 1, name: stage().name, type: stage().type, mult: stage().mult, light: G.light, on: teams(), tryout: G.tryout, tried: G.tried, canTry: !!stage().try, target: cfg().target,
+const pub = () => ({ t: 's', ph: G.ph, st: G.st, last: STAGES.length - 1, teams: TEAMS, name: stage().name, type: stage().type, mult: stage().mult, light: G.light, on: teams(), tryout: G.tryout, tried: G.tried, canTry: !!stage().try, target: cfg().target,
   size: Array.from({ length: TEAMS + 1 }, (_, t) => t ? online(t) : 0),
   tot: G.total, prog: G.prog.map(x => Math.round(x * 10) / 10), gain: G.gain, done: G.done, left: G.endAt ? Math.max(0, (G.endAt - Date.now()) / 1000) : 0, reveal: G.reveal });
 const full = () => ({ ...pub(), rules: stage().rules, show: cfg().show, detail: G.detail, urls });

@@ -82,7 +82,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { wa
 
 function on(m) {
   if (m.t === 's') {
-    const was = S && S.ph; S = m;
+    const was = S && S.ph; S = m; grid(m.teams);
     if (m.ph !== 'play') { light = ''; if (m.ph !== 'result') { blind = null; mine = null; } }
     else if (m.type === 'race' && m.light !== light) setLight(m.light);      // 漏接訊息時補上
     if (was !== m.ph && m.ph === 'count') buzz(60);
@@ -178,7 +178,11 @@ function draw() {
   if (S.ph === 'play' && S.type === 'blind') { if (blind && !blind.raf) { blind.raf = 1; tickBlind(); } else if (!blind) setPad('', '這關先看', '幫同桌加油', true); return; }
   drawPad();
 }
-$('grid').innerHTML = Array.from({ length: 10 }, (_, i) => `<button data-t="${i + 1}">第 ${i + 1} 桌</button>`).join('');
+function grid(n) {                       // 桌數由伺服器決定
+  if ($('grid').childElementCount === n) return;
+  $('grid').innerHTML = Array.from({ length: n }, (_, i) => `<button data-t="${i + 1}">第 ${i + 1} 桌</button>`).join('');
+  if (team > n) { team = 0; store.set('wy-team', ''); }
+}
 $('grid').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; unlock(); team = +b.dataset.t; store.set('wy-team', team); shown = ''; send({ t: 'join', team, pid }); draw(); };
 $('change').onclick = () => { team = 0; draw(); };
 team = +store.get('wy-team') || 0; if (team < 1 || team > 10) team = 0;

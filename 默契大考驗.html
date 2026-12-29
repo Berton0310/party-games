@@ -156,7 +156,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const KEY = 'weiya-moqi-v1';
 const FINAL_BG = '#7A5CFF';
-let S = { T: 10, steps: [{ k: 'title' }], i: 0, p: 0 };
+let S = { T: 8, steps: [{ k: 'title' }], i: 0, p: 0 };
 let saved = null, timers = [], raf = 0, lastGo = 0;
 try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.steps && j.steps.length > 1) saved = j; } catch (e) {}
 

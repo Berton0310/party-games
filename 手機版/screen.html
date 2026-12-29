@@ -21,7 +21,7 @@
   .qr { background: #fff; padding: 2.4vh; border-radius: 2vh; } .qr svg { display: block; width: 62vh; height: 62vh; }
   .side { text-align: left; display: grid; gap: 2.6vh; min-width: 0; }
   .url { font-size: 3.4vh; font-weight: 700; overflow-wrap: anywhere; }
-  .seats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.2vh; }
+  .seats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2vh; }
   .seat { background: rgba(255,249,236,.12); border-radius: 1.4vh; padding: 1.2vh 0; text-align: center; font-size: 2.8vh; line-height: 1.2; }
   .seat b { display: block; font-size: 6vh; font-variant-numeric: tabular-nums; }
   .seat.on { background: var(--warn); color: var(--ink); }
@@ -76,13 +76,15 @@ const $ = id => document.getElementById(id);
 let ui = 0, S = { ph: '' }, ws, view = '', pressed = {}, blindAt = 0, last10 = false, countT = [];
 
 /* ============================ 音效 ============================ */
-let ac, out, music, wet, noiseBuf, muted = false;
+let ac, out, music, wet, noiseBuf, fin, muted = false;
 function audio() {
   if (ac) { ac.resume(); return; }
   try {
     ac = new (window.AudioContext || window.webkitAudioContext)();
     const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5;
-    out = ac.createGain(); out.gain.value = muted ? 0 : .9; out.connect(comp).connect(ac.destination);
+    out = ac.createGain(); out.gain.value = muted ? 0 : .9; 
+    const pre = ac.createGain(); pre.gain.value = .5; fin = ac.createWaveShaper(); fin.oversample = '2x';      // 柔和限幅，最大聲時才不會爆音
+    fin.curve = Float32Array.from({ length: 4097 }, (_, i) => .95 * Math.tanh((i / 2048 - 1) * 2.1)); out.connect(comp).connect(pre).connect(fin).connect(ac.destination);
     music = ac.createGain(); music.connect(out);
     noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const ir = ac.createBuffer(2, ac.sampleRate * 2.4, ac.sampleRate); for (let c = 0; c < 2; c++) { const x = ir.getChannelData(c); for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / x.length, 3); }
