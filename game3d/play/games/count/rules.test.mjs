@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import game, { KINDS, LEVELS, TIME, TRY, each } from './rules.mjs';
+const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647, solo = n => Array.from({ length: n }, (_, i) => ({ id: 'p' + (i + 1), members: [i + 1] })), team = (a, b) => [{ id: 'red', members: Array.from({ length: a }, (_, i) => i + 1) }, { id: 'blue', members: Array.from({ length: b }, (_, i) => a + i + 1) }];
+class Sim {
+  constructor(sides, seed = 3, more = {}) { this.g = game.create({ sides, random: seeded(seed), mode: 'solo', ...more }); this.log = []; this.ids = sides.flatMap(s => s.members); this.time = 0; this.tick(); }
+  tick() { this.g.tick(1 / 60); this.time += 1 / 60; this.log.push(...this.g.events.splice(0)); }
+  run(sec) { for (let i = 0; i < sec * 60; i++) this.tick(); return this; }
+  to(step, max = 60) { for (let i = 0; i < max * 60; i++) { if (this.g.step === step) return this; this.tick(); } assert.fail('等不到 ' + step); }
+  set(no, v) { this.g.input(no, { k: 'set', v }); return this; }
+  answer(list) { this.to('fix'); this.ids.forEach((no, i) => { this.set(no, this.g.n + list[i]); }); return this; }
+  done() { for (const no of this.ids) this.g.input(no, { k: 'ok' }); return this.to('result'); }
+  gain(no) { return this.g.tv().gain.find(x => x[0] === no)[1]; }
+}
+const seen = g => g.herd.filter(h => h[0] === g.kind).length + g.herd.filter(h => h[4] === g.kind).length;
+test('跑出來的隻數跟答案一樣，疊在別人背上的也算；恐龍混進來不算', () => { for (let s = 1; s < 60; s++) { const m = new Sim(solo(1), s); for (let r = 0; r < 5; r++) { m.to('run'); const L = LEVELS[r]; assert.equal(seen(m.g), m.g.n); assert.ok(m.g.n >= L.n[0] && m.g.n <= L.n[1]); assert.equal(m.g.herd.some(h => h[0] === 'dino'), !!L.dino); assert.ok(m.g.herd.every(h => h[0] !== h[4])); m.to('result'); } } });
+test('同一條跑道前後不會疊在一起，也不會對撞；每隻都跑得完', () => { for (let s = 1; s < 60; s++) { const m = new Sim(solo(1), s); for (let r = 0; r < 5; r++) { m.to('run'); const v = LEVELS[r].v; for (const lane of [0, 1, 2]) { const L = m.g.herd.filter(h => h[2] === lane); assert.ok(new Set(L.map(h => h[3])).size <= 1); L.forEach((h, i) => { if (i) assert.ok((h[1] - L[i - 1][1]) * v > 3.5); }); } assert.ok(m.g.long > Math.max(...m.g.herd.map(h => h[1])) + 42 / v); m.to('result'); } } });
+test('先慢後快，第一題只有一種，最後一題最多最快', () => { const pace = LEVELS.map(l => l.gap); assert.deepEqual(pace, [...pace].sort((a, b) => b - a)); const m = new Sim(solo(1)); m.to('run'); assert.equal(new Set(m.g.herd.map(h => h[0])).size, 1); });
+test('五題裡四種動物都會輪到，不會連續兩題一樣', () => { for (let s = 1; s < 40; s++) { const m = new Sim(solo(1), s), L = []; for (let r = 0; r < 5; r++) { m.to('run'); L.push(m.g.kind); m.to('result'); } assert.equal(new Set(L).size, 4); L.forEach((k, i) => assert.notEqual(k, L[i - 1])); } });
+test('全對 10 分、差一隻 5 分、差兩隻 2 分、差更多沒有分', () => { const m = new Sim(solo(6)).answer([0, 0, -1, 1, 2, 5]).done(); assert.deepEqual(m.ids.map(n => m.gain(n)), [10, 10, 5, 5, 2, 0]); });
+test('連續答對多 3 分，答錯就重算', () => { const m = new Sim(solo(2)), G = []; for (const a of [[0, 0], [0, 1], [0, 0], [0, 0]]) { m.answer(a).done(); G.push([m.gain(1), m.gain(2)]); } assert.deepEqual(G, [[10, 10], [13, 5], [13, 10], [13, 13]]); });
+test('只有一個人答對多 5 分，兩個人玩不算', () => { const m = new Sim(solo(3)).answer([0, 1, 4]).done(); assert.equal(m.gain(1), 15); assert.deepEqual(m.g.tv().gain[0][2], ['only']); assert.equal(new Sim(solo(2)).answer([0, 1]).done().gain(1), 10); });
+test('加倍：一場一次，答對兩倍，答錯沒有兩倍也用掉；決定前可以取消；最後一題不能用', () => {
+  const m = new Sim(solo(2)).answer([0, 1]); for (const n of [1, 2]) { assert.equal(m.g.phone(n).star, 'can'); m.g.input(n, { k: 'star' }); assert.equal(m.g.phone(n).star, 'on'); } m.done(); assert.equal(m.gain(1), 20); assert.equal(m.gain(2), 5);
+  m.to('fix'); assert.equal(m.g.phone(1).star, 'no'); m.g.input(1, { k: 'star' }); m.answer([0, 0]).done(); assert.equal(m.gain(1), 13);
+  const k = new Sim(solo(1)); k.to('fix'); k.g.input(1, { k: 'star' }); k.g.input(1, { k: 'star' }); assert.equal(k.g.phone(1).star, 'can'); for (let r = 0; r < 4; r++) k.to('fix').to('result'); k.to('run'); assert.equal(k.g.phone(1).star, 'no');
+});
+test('最後一題兩倍', () => { const m = new Sim(solo(2)); for (let r = 0; r < 4; r++) m.answer([1, 1]).done(); m.answer([0, 1]).done(); assert.equal(m.gain(1), 20); assert.equal(m.gain(2), 10); });
+test('大家都按好了就不用等；沒按的人時間到照樣算', () => { const m = new Sim(solo(2)).to('fix'); m.set(1, 3); m.g.input(1, { k: 'ok' }); m.set(1, 9); assert.equal(m.g.phone(1).n, 3, '按好了就不能改'); m.run(1); assert.equal(m.g.step, 'fix'); m.g.input(2, { k: 'ok' }); m.tick(); assert.equal(m.g.step, 'show'); const k = new Sim(solo(2)).to('fix').run(TIME.fix + .1); assert.equal(k.g.step, 'show'); });
+test('還沒開始跑不能按，跑完之前不能按好了；亂送的數字不理', () => { const m = new Sim(solo(1)); m.set(1, 5); assert.equal(m.g.phone(1).n, 0); m.to('run'); m.set(1, 2); m.g.input(1, { k: 'ok' }); assert.ok(!m.g.phone(1).ready); for (const v of [1.5, '3', NaN, null, {}]) m.set(1, v); assert.equal(m.g.phone(1).n, 2); m.set(1, -4); assert.equal(m.g.phone(1).n, 0); m.set(1, 1e9); assert.equal(m.g.phone(1).n, 99); });
+test('別人的答案和正確答案，公布前不會出現', () => { const m = new Sim(solo(3)); m.to('run'); m.set(1, 4); for (const step of ['run', 'fix']) { m.to(step); const v = m.g.tv(); assert.equal(v.nums, undefined); assert.equal(v.n, undefined); assert.ok(!('herd' in m.g.phone(1))); } m.to('show'); assert.ok(m.g.tv().nums); assert.equal(m.g.tv().n, undefined); });
+test('數到超過自己的數字就倒，報太多的最後倒，答對的歡呼', () => { const m = new Sim(solo(3)).answer([0, -4, 4]); for (const n of [1, 2, 3]) m.g.input(n, { k: 'ok' }); m.to('count'); const act = no => m.g.poses().find(p => p[0] === no)[5]; m.run(.5 + (m.g.n - 3) * each(m.g.n) + .1); assert.deepEqual([act(1), act(2), act(3)], [0, 4, 0]); m.to('result'); assert.deepEqual([act(1), act(2), act(3)], [5, 4, 4]); });
+test('分隊拿平均；同分比誰差比較少隻；離開的人不算', () => { const m = new Sim(team(2, 1), 3, { mode: 'team' }).answer([0, 3, 0]).done(); let r = m.g.result(); assert.equal(r[0].text, '5 分'); assert.ok(r[1].score > r[0].score); m.g.drop(2); r = m.g.result(); assert.equal(r[0].score, r[1].score); const k = new Sim(solo(2)).answer([4, 7]).done().g.result(); assert.equal(k[0].text, k[1].text); assert.ok(k[0].score > k[1].score); });
+test('全部離開就結束；有人中途離開不會卡住', () => { const m = new Sim(solo(3)).to('fix'); m.g.drop(3); m.g.input(1, { k: 'ok' }); m.g.input(2, { k: 'ok' }); m.tick(); assert.equal(m.g.step, 'show'); m.g.drop(1); m.g.drop(2); m.run(.1); assert.ok(m.g.done); assert.equal(m.g.result().length, 3); });
+test('一場大約兩分半到三分鐘，沒人按也會結束', () => { const L = []; for (let s = 1; s < 30; s++) { const m = new Sim(solo(4), s); while (!m.g.done && m.time < 400) m.tick(); L.push(m.time); } const max = Math.max(...L), min = Math.min(...L); assert.ok(max < game.sec && max < 190 && min > 110, `${min.toFixed(0)}～${max.toFixed(0)} 秒`); });
+test('試玩一題，4 隻豬，不能用加倍，時間內會結束', () => { for (const s of [1, 2, 3, 4, 5, 6]) { const m = new Sim(solo(2), s, { practice: true }); assert.equal(m.g.kind, 'pig'); while (!m.g.done && m.time < 60) m.tick(); assert.ok(m.time < TRY, m.time + ' 秒'); assert.ok(m.time > 12); } });
+test('電腦玩家大約一半會對，會用到加倍', () => { let ok = 0, all = 0, star = 0; for (let s = 1; s < 25; s++) { const m = new Sim(solo(4), s); for (let r = 0; r < 5; r++) { while (m.g.step !== 'result') { for (const n of m.ids) m.g.bot(n, 1 / 60); m.tick(); } for (const n of m.g.tv().nums) { all++; ok += n[1] === m.g.n; star += n[2]; } m.to(r < 4 ? 'ask' : 'end'); } } assert.ok(ok / all > .4 && ok / all < .65, ok / all); assert.ok(star > 10); });
+test('每種動物都有名字和圖示', () => { for (const k of Object.values(KINDS)) assert.ok(k.w.length === 1 && k.icon); });

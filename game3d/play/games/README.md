@@ -73,12 +73,15 @@ export default {
 
 | 名稱 | 給玩家看 | 送回來 |
 |---|---|---|
-| `tap` | `{ color, big, mark, feel }`。整個畫面一顆按鈕，`big` 最多兩個字 | `{ k: 'tap', n, mark, age }`：點了幾下、當時畫面的 `mark`、看到這個 `mark` 幾毫秒 |
+| `tap` | `{ color, big, mark, feel }`。整個畫面一顆按鈕，`big` 最多兩個字。圖示照字自動配，對照表在 `phone/panels/tap.js`；沒有的用 `icon` 指定 | `{ k: 'tap', n, mark, age }`：點了幾下、當時畫面的 `mark`、看到這個 `mark` 幾毫秒 |
 | `choice` | `{ title, options: [{ icon, label, small, color }], picked, locked }`。題目在電視上時 `title` 留空 | `{ k: 'pick', i }` |
 | `walk` | 搖桿和跳，用走路的遊戲才需要 | 伺服器直接移動角色 |
 | `draw` | 畫板。`{ word, icon, page }`：要畫的題目，`page` 換了就換一張白紙。要配合下面的「用畫布」 | 筆畫直接上電視 |
 | `guess` | 打字猜答案，或從四張圖選。`{ page, n, last, ok, can, cards, out, wait }`，寫法看 `games/draw/rules.mjs` | `{ k: 'say', v }`、`{ k: 'cards' }`、`{ k: 'pick', i }` |
+| `count` | 數數。整個畫面點一下加一，旁邊有少一隻、加倍、好了。寫法看 `games/count/rules.mjs` | `{ k: 'set', v }`、`{ k: 'star' }`、`{ k: 'ok' }` |
 | `info` | `{ big, small }`。都不給就顯示電視圖案，意思是抬頭看電視 | 沒有 |
+
+**按鈕一律圖示在上、文字在下**，用 `phone/icons.js` 的 `btn()` 或 `face()`，不要只放一個字。新圖示也加在那裡。
 
 `feel` 是手感，換了才會震動加出聲：`go`、`stop`、`bad`、`win`。`rest` 是安靜。
 
@@ -121,7 +124,7 @@ export default { make({ build, root, hud, actors, cam, fx, sound, flow }) {
 | `actors` | `extra('dino')` 臨時演員、`prop(no, 東西)` 身上的道具、`note(no, 3)` 名字上的小字、`at(no)` 位置 |
 | `cam` | `home()` 平常從哪裡看、`near()` 推近一個人、`shot()` 指定位置、`back()` 回去、`shake()` 晃一下 |
 | `fx` | `burst()` 彩帶炸開、`dust()` 灰塵、`confetti()` 從天上掉 |
-| `sound` | `play('caught')`、`music('run')`、`music('')` 停。名稱看 `tv/sound.js`。`say('一直點，就會往前走')` 用電腦的台灣國語唸，電腦沒有這種語音就不會唸，所以只看畫面也要懂 |
+| `sound` | `play('caught')`、`music('run')`、`music('')` 停。有些音效可以給數字，例如 `play('count', 3)` 越數越高。名稱看 `tv/sound.js`。`say('一直點，就會往前走')` 用電腦的台灣國語唸，電腦沒有這種語音就不會唸，所以只看畫面也要懂 |
 | `hud` | `slam('衝！')` 大字、`cap('一直點', 顏色)` 教學的字幕、`pad('one', 'boba')` 教學用的手機和手指 |
 | `tv/cues.js` | `cues()` 第幾秒做什麼、`path()` 第幾秒走到哪 |
 
