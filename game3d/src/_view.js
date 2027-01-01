@@ -1,0 +1,8 @@
+import * as THREE from 'three'; import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { loadCharacter, Character } from './character.js';
+const r = new THREE.WebGLRenderer({antialias:true}); r.setSize(innerWidth, innerHeight); r.toneMapping = THREE.NeutralToneMapping; r.shadowMap.enabled = true; document.body.append(r.domElement);
+const s = new THREE.Scene(); s.background = new THREE.Color('#9fd4f5'); s.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), .04).texture; s.environmentIntensity=.7;
+const d = new THREE.DirectionalLight('#fff3dd', 2.6); d.position.set(3,6,5); d.castShadow = true; d.shadow.camera.left=-8;d.shadow.camera.right=8;d.shadow.camera.top=8;d.shadow.camera.bottom=-8;d.shadow.mapSize.set(2048,2048);d.shadow.normalBias=.02; s.add(d);
+const f = new THREE.Mesh(new THREE.PlaneGeometry(40,40), new THREE.MeshStandardMaterial({color:'#8ea6ff'})); f.rotation.x=-PI2(); f.receiveShadow=true; s.add(f); function PI2(){return Math.PI/2}
+const c = new THREE.PerspectiveCamera(28, innerWidth/innerHeight, .1, 100);
+(async()=>{ await loadCharacter(); window.shot=(list,cam,look)=>{ s.children.filter(o=>o.userData.c).forEach(o=>s.remove(o)); list.forEach(([fl,mv,t,x,z,ry],i)=>{const k=new Character(fl,.3+.2*i);k.group.userData.c=1;k.group.position.set(x,0,z);k.group.rotation.y=ry;k.play(mv);k.t=0;for(let q=0;q<t;q+=1/60)k.update(1/60);s.add(k.group)}); c.position.set(...cam);c.lookAt(...look);r.render(s,c); return new Character('brown').bones.map(b=>b.quaternion.toArray().map(x=>+x.toFixed(2)).join()).filter(x=>x!='0,0,0,1') }; window.ready=1 })();

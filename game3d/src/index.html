@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>3D 木頭人：畫質樣品</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#8fc9f5;color:#2b2160;font:600 15px/1.35 "jf-openhuninn","Microsoft JhengHei UI","PingFang TC","Noto Sans TC","WenQuanYi Zen Hei",sans-serif}
+#view canvas{display:block;touch-action:none}
+#load{position:fixed;inset:0;display:grid;place-items:center;font-size:22px}
+#banner{position:fixed;top:max(18px,env(safe-area-inset-top));left:50%;translate:-50% 0;padding:.28em .9em;border-radius:99px;font-size:clamp(24px,4.4vw,52px);font-weight:900;color:#fff;white-space:nowrap;opacity:0;scale:.6;transition:.22s cubic-bezier(.3,1.8,.5,1);pointer-events:none}
+#banner.on{opacity:1;scale:1}#banner.g{background:#1fa463}#banner.r{background:#e0342f}body.hero #banner{display:none}
+#ui{position:fixed;left:0;right:0;bottom:0;padding:12px 12px max(12px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px;justify-content:center;pointer-events:none}
+.g{display:flex;align-items:center;gap:4px;background:#fffffff0;border-radius:16px;padding:5px 6px 5px 12px;pointer-events:auto}.g span{margin-right:4px;color:#5d5490;font-size:13px}
+button{font:inherit;color:inherit;border:0;background:none;border-radius:11px;padding:8px 12px;min-height:40px;cursor:pointer}button:hover{background:#e9e6ff}button[aria-pressed=true]{background:#4a3bb8;color:#fff}button:focus-visible{outline:3px solid #ffb400;outline-offset:1px}
+.h{display:none}body.hero .h{display:flex}body.hero .r{display:none}
+#perf{position:fixed;top:12px;left:12px;background:#1d1645d9;color:#fff;border-radius:14px;padding:10px 14px;font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;max-width:250px}#perf b{font-size:24px}#perf div{opacity:.85;overflow-wrap:anywhere}
+#hide{position:fixed;top:12px;right:12px;background:#fffffff0;border-radius:14px}
+body.clean #ui,body.clean #perf{display:none}
+@media(max-width:700px){#perf{font-size:11px;padding:7px 10px;max-width:150px}#perf b{font-size:18px}#banner{top:118px}button{padding:7px 9px;min-height:38px}.g{padding-left:9px}.g span{font-size:12px}body{font-size:14px}#ui{gap:6px}}
+</style></head><body>
+<div id="view"></div><div id="load">載入中</div><div id="banner" role="status"></div>
+<div id="perf">每秒 <b id="fps">–</b> 格，最慢 <span id="worst">–</span><div id="gpu"></div><div>繪圖 <span id="dc">–</span> 次，三角形 <span id="tri">–</span></div></div>
+<button id="hide">隱藏／顯示按鈕（H）</button>
+<div id="ui">
+<div class="g"><span>畫面</span><button data-v="auto">自動</button><button data-v="game">遊戲</button><button data-v="front">正面</button><button data-v="hero">角色特寫</button></div>
+<div class="g h"><span>動作</span><button data-m="idle">站立</button><button data-m="run">跑</button><button data-m="jump">跳</button><button data-m="fall">跌倒</button><button data-m="freeze">急停</button><button data-m="cheer">歡呼</button></div>
+<div class="g h"><span>口味</span><button data-f="brown">黑糖</button><button data-f="taro">芋頭</button><button data-f="matcha">抹茶</button><button data-f="berry">草莓</button></div>
+<div class="g r"><span>人數</span><button data-n="1">1</button><button data-n="12">12</button><button data-n="20">20</button><button data-n="50">50</button></div>
+<div class="g"><span>畫質</span><button data-q="low">低</button><button data-q="mid">中</button><button data-q="high">高</button></div>
+</div><script>/*JS*/</script></body></html>
