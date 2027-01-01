@@ -101,21 +101,31 @@ def ws(v):      # 裙子跟著腿擺，跑步時腿才不會穿出來
 def flower(x, y, r): return U(*[circ(x+r*.60*sin(a), y+r*.60*cos(a), r*.46) for a in [i*2*pi/5 for i in range(5)]])
 def shell(cs_, r): return U(*[ball(c, r*(1+.12*(i % 2))) for i, c in enumerate(cs_)], k=.018)
 
-def street():      # 潮男：帽T、脖子掛耳機
-    as_boy(); K, NV, OR = '#2a2733', '#2f3a78', '#ff7a2a'; o = P().body('#ffc88a', NV, '#7fa6e6', W, .90, .40, cuff=(.82, .012, '#26306a'), hand='#ffc88a', sole_=OR, brow=K, mean=.012)
-    o.hair(K, [(-180, 1.20), (-118, 1.20), (-112, 1.30), (-84, 1.26), (-76, 1.42), (-52, 1.45), (-36, 1.56), (-34, 1.46), (-8, 1.57), (-5, 1.47), (22, 1.58), (26, 1.48), (48, 1.55), (72, 1.40), (80, 1.26), (112, 1.30), (118, 1.20)], .06, [cone((.02, 1.80, .05), (-.17, 1.93, .16), .10, .012), cone((.10, 1.80, -.02), (.02, 1.96, .05), .10, .012), cone((.16, 1.78, -.10), (.20, 1.91, -.10), .10, .012)])
-    o.add(D(ring((0, .985, -.06), .215, .215, .085, .9, -.22), rcyl((0, 1.0, .0), .15, .15, .3, .02)), NV, TO, 700); o.on(.020, poly([(-.15, .50), (.15, .50), (.17, .585), (.10, .685), (-.10, .685), (-.17, .585)]), '#3b4890')
-    for s in (1, -1): o.add(cone((s*.05, .93, .225), (s*.055, .80, .245), .012, .014), W, TO, 90, .009); o.add(I(place(rcyl((0, 0, 0), .088, .088, .04, .02), (s*.235, 1.0, .155), rot('z', s*pi/2-.0) @ rot('x', 0))), OR, TO, 300, .011)
-    return o.add(D(ring((0, 1.0, .02), .235, .25, .028), lambda p: -p[:, 2]*-1-.13), W, TO, 360, .011).on(.006, rr(.155, .80, .034, .034, .006, .78), OR)
-def prince():      # 王子
-    as_boy(); K, G, B = '#e3e8fa', '#ffc42e', '#3d63ee'; o = P().body('#ffd6a8', W, '#f2f4ff', B, .90, .385, hand=W, cuff=(.80, .022, G), sole_=G, eye='#1f2a5c', brow='#aab2d2', hi=.26)
-    o.hair(K, [(-180, 1.16), (-116, 1.16), (-108, 1.27), (-82, 1.20), (-78, 1.38), (-58, 1.42), (-32, 1.50), (-4, 1.545), (20, 1.61), (30, 1.655), (34, 1.60), (52, 1.48), (74, 1.36), (80, 1.20), (108, 1.27), (116, 1.16)], .062, [cone((.14, 1.80, .12), (-.20, 1.86, .18), .09, .012), cone((.18, 1.79, .02), (.28, 1.88, .06), .09, .012)])
-    o.belt(.50, .034, B, .018, G); o.on(.014, poly([(-.235, .93), (-.155, .985), (.25, .60), (.25, .50)]), B, tris=240)
-    for s, c in sides:
-        q, M = A([s*.300, .995, 0]), rot('z', -s*.50); o.add(place(ball((0, -.01, 0), (.165, .060, .165)), q, M), G, one('arm'+c), 260); o.add(puffs(lambda t, q=q, M=M: q+M @ A([.142*cs(t)[0], -.020, .142*cs(t)[1]]), 15, .029), G, one('arm'+c), 620, .012)
-    for y in (.60, .70, .80): o.on(.022, circ(.10, y, .021), G, tris=70)
-    cape = lambda p: (lambda y: np.maximum(np.maximum(np.abs(p[:, 2]+.245+.10*sm((1-y)/.5)+.16*np.maximum(0, .75-y)+.012*np.cos(p[:, 0]*26)*sm((.9-y)/.3))-.016, np.abs(p[:, 0])-.20-.17*sm((1.0-y)/.6)), np.maximum(.20-y, y-.99)))(p[:, 1])*.8
-    o.pos['straw'] = (0, .98, -.22); return o.add(cape, B, lambda v: (lambda k: {'straw': k, 'hips': 1-k})(sm((.98-v[:, 1])/.3)), 900).add(ring((0, .985, 0), .17, .165, .045), G, TO, 260)
+def sword():       # 御劍少俠：高馬尾、白長袍、背一把會發光的大劍
+    as_boy(); K, T, N, M = '#2b2940', '#14b4cc', '#27406e', '#b4c0d6'; o = P().body('#ffd6a8', W, N, N, .84, .42, hand='#ffd6a8', sole_=W, eye='#14294a', brow=K, mean=.017, hi=.26, flare=.03); o.pos['straw'] = (0, 1.90, -.14)
+    o.hair(K, [(-180, 1.10), (-112, 1.10), (-100, 1.17), (-86, 1.00), (-74, 1.04), (-66, 1.38), (-50, 1.45), (-34, 1.39), (-27, 1.53), (-10, 1.58), (3, 1.36), (11, 1.52), (24, 1.57), (40, 1.41), (54, 1.46), (66, 1.38), (74, 1.04), (86, 1.00), (100, 1.17), (112, 1.10)], .060, [cone((.10, 1.76, .16), (-.20, 1.85, .30), .10, .012), cone((-.06, 1.78, .10), (.24, 1.88, .22), .10, .012)])
+    o.add(I(cone((0, 1.79, -.09), (0, 2.02, -.15), .150, .150), lambda p: (p[:, 1]-1.925-.060*np.cos(np.arctan2(p[:, 0], p[:, 2]+.12)*5))*.8), M, HD, 360, .011).k(2); o.add(ball((0, 1.890, .035), (.036, .050, .026)), '#3fdcff', HD, 90, .009).k(3); o.add(curve(lambda t: (.07*sin(t*5), 1.92+.32*sin(t*2.5)-1.05*t**2, -.14-.66*sin(t*1.75)), lambda t: .022+.135*sin(pi*min(1, .22+t*.78))**.8*(1-t**6), 14, .02), K, TP, 760, .015, .2)
+    for s in (1, -1): o.add(path([(s*.06, 1.87, -.16), (s*.17, 1.84, -.34), (s*.20, 1.58, -.50), (s*.25, 1.34, -.50)], [.020, .030, .030, .022], .02), T, TP, 200, .011)
+    sk = D(skirt(.15, .60, 0, .250, .30, 9), lambda p: np.maximum(np.abs(p[:, 0])-.02-.34*np.maximum(0, .56-p[:, 1]), -p[:, 2])*.8); o.add(sk, W, ws, 1100, .014, .12); o.add(I(O(sk, .012), below(.205), above(.14)), T, ws, 480, .012)
+    o.belt(.590, .050, N, .026); o.on(.046, circ(0, .590, .050), T, TO, tris=90).k(3); o.on(.018, U(seg((-.15, .99), (.07, .70), .030), seg((.15, .99), (-.01, .80), .030)), T, tris=220)
+    for s, c in sides: a, b = on(s, .60)[0], on(s, .94)[0]+A([s*.045, -.05, 0]); w_, in_ = cone(a, b, .130, .205), cone(a+(b-a)*.45, b+(b-a)*.15, .090, .190); o.add(D(I(w_, half(b-a, b)), in_), W, one('fore'+c), 480, .013); o.add(D(I(O(w_, .010), half(b-a, b+(b-a)*.03), half(a-b, b+(a-b)*.22)), O(in_, .007)), T, one('fore'+c), 300, .011)
+    q = A(on(1, .34)[0]); o.add(I(ball(q, (.215, .190, .215)), half((-.55, -1, 0), q-A([0, .03, 0]))), M, one('armL'), 300).k(2); o.add(I(ball(q, (.230, .205, .230)), half((-.55, -1, 0), q-A([0, .03, 0])), half((.55, 1, 0), q+A([.01, .018, 0]))), T, one('armL'), 200, .012)
+    d = A([.75, .66, 0]); d = d/np.linalg.norm(d); R_ = rot('z', -math.atan2(d[0], d[1])); a = A([-.62, .30, -.43]); L = 1.36; bl = lambda w, t, e=0: (lambda p: np.maximum(np.maximum(np.abs(p[:, 0])-np.minimum(w, .02+np.maximum(0, p[:, 1]-e)*.62), np.abs(p[:, 2])-t), np.maximum(e-p[:, 1], p[:, 1]-L))*.8)
+    o.add(place(bl(.100, .024), a, R_), '#3fdcff', TO, 300, .013, 0).k(3); o.add(place(bl(.030, .036, .13), a, R_), '#f2feff', TO, 160, .010, 0).k(3); o.add(place(box((.190, .034, .050), .018), a+d*L, R_), M, TO, 200, .012).k(2); o.add(cone(a+d*L, a+d*(L+.30), .038), N, TO, 120, .012)
+    return o.add(ball(a+d*(L+.33), .058), '#3fdcff', TO, 120, .012).k(3)
+def valkyrie():    # 女武神：翅膀頭盔、金盔甲、紫披風、長辮子
+    as_girl(); G, HC, V, DK = '#ffbe32', '#eceaff', '#7a3cf0', '#352c66'; o = P().body('#ffd6a8', DK, DK, '#4a3d8c', .86, .44, hand=DK, cuff=(.66, .030, G), sole_=G, lash=1, eye='#3d2796', brow='#9d96cc', mean=.017, hi=.27); o.pos['straw'] = (0, 1.04, -.26)
+    o.hair(HC, [(-180, 1.02), (-112, 1.02), (-98, .96), (-78, .92), (-70, 1.34), (-54, 1.42), (-36, 1.37), (-28, 1.50), (-6, 1.56), (6, 1.37), (14, 1.50), (30, 1.52), (46, 1.39), (70, 1.34), (78, .92), (98, .96), (112, 1.02)], .055)
+    hp = [(-180, 1.40), (-90, 1.42), (-58, 1.50), (-22, 1.60), (0, 1.52), (22, 1.60), (58, 1.50), (90, 1.42)]; o.add(I(O(BIG, .078), hem(hp)), G, HD, 800).k(2); o.add(I(O(BIG, .096), hem(hp), lambda p: -hem([(a, y+.055) for a, y in hp])(p)), '#ffe08a', HD, 560, .012).k(2); o.add(ball((0, 1.615, .415), (.050, .064, .030)), '#b98bff', HD, 120, .010).k(3)
+    o.add(I(lambda p: np.abs(p[:, 0])-.030, O(BIG, .125), above(1.60)), '#ffe08a', HD, 300, .012).k(2)
+    for s in (1, -1):
+        o.add(U(*[cone((s*.42, y0, -.01), (s*x, y, z), r*.80, r*.74) for y0, x, y, z, r in ((1.60, .62, 2.22, -.20, .085), (1.58, .76, 2.06, -.28, .085), (1.55, .82, 1.87, -.33, .078), (1.52, .78, 1.69, -.33, .068), (1.50, .68, 1.54, -.29, .055))], k=.010), W, HD, 800, .013, .16); o.add(place(disc(.105, .045), (s*.425, 1.54, .01), rot('z', pi/2)), '#ffe08a', HD, 200, .012).k(2)
+    o.add(I(O(TORSO, .032), above(.625), lambda p: p[:, 1]-.935-.10*np.abs(p[:, 0])/.2), G, TO, 620).k(2); o.on(.044, poly([(0, .70), (.060, .80), (0, .90), (-.060, .80)]), '#b98bff', TO, tris=120, sp=.008).k(3)
+    for s, c in sides: q = A(on(s, .30)[0]); o.add(I(ball(q, (.150, .140, .155)), half((-s*.50, -1, 0), q-A([0, .02, 0]))), G, one('arm'+c), 260, .012).k(2)
+    sk = skirt(.33, .60, 0, .205, .56, 8); o.add(sk, W, ws, 900, .013, .12); o.add(I(O(sk, .016), lambda p: (.05-np.cos(np.arctan2(p[:, 0], p[:, 2])*6))*.12, above(.36)), G, ws, 700, .012).k(2); o.belt(.605, .030, '#ffe08a', .026); o.k(2)
+    cape = lambda e=0: (lambda p: (lambda y: np.maximum(np.maximum(np.abs(p[:, 2]+.240+.14*sm((1-y)/.45)+.42*np.maximum(0, .75-y)+.014*np.cos(p[:, 0]*24)*sm((.9-y)/.3))-.016-e, np.abs(p[:, 0])-.17-.22*sm((1.0-y)/.6)), np.maximum(.17-y, y-.985)))(p[:, 1])*.8); cw = lambda v: (lambda k: {'straw': k, 'hips': 1-k})(sm((.98-v[:, 1])/.3))
+    o.add(cape(), V, cw, 720); o.add(I(cape(.010), below(.225)), '#ffe08a', cw, 220, .012); o.tint(G, 2)
+    return o.add(U(*[ball((.034*(-1)**i, 1.16-.105*i, -.405-.055*i+.004*i*i), .100-.005*i) for i in range(7)], k=.012), HC, TP, 600, .013, .2).add(ball((0, .44, -.63), (.062, .034, .062)), '#ffe08a', TP, 110, .012).k(2).add(cone((0, .43, -.63), (0, .30, -.66), .058, .014), HC, TP, 120, .012)
 def skater():      # 滑板女孩
     as_girl(); K, V, PK = '#ff8a2e', '#7b45f0', '#ff4f8f'; o = P().body('#ffc88a', V, '#3d6df5', PK, .90, .42, sl=W, hand='#ffc88a', cuff=(.80, .014, PK), cut_=.29, sole_=W, lash=1, blush='#ffa27e', brow=None)
     o.hair(K, [(-180, 1.14), (-112, 1.14), (-100, 1.06), (-74, 1.09), (-70, 1.34), (-56, 1.50), (-38, 1.44), (-14, 1.575), (-6, 1.505), (20, 1.60), (28, 1.50), (52, 1.43), (68, 1.33), (74, 1.09), (100, 1.06), (112, 1.14)], .058)
@@ -351,7 +361,7 @@ def mask():       # 敷面膜姊姊：毛巾塔、小黃瓜
     o.on(.016, U(seg((-.12, 1.0), (.035, .70), .034), seg((.12, 1.0), (-.005, .76), .034)), TW, tris=240)
     for s in (1, -1): o.add(place(wide(U(*[ball((.085*sin(a), .125, .085+.095*cos(a)), .058) for a in np.linspace(0, 2*pi, 9)[:-1]], k=.012)), FC[s], FR[s]), TW, foot(s), 420, .013)
     return o
-CAST = dict(street=street, prince=prince, skater=skater, idol=idol, courier=courier, vendor=vendor, batter=batter, boba=boba, ninja=ninja, knight=knight, dino=dino, lion=lion,
+CAST = dict(sword=sword, valkyrie=valkyrie, skater=skater, idol=idol, courier=courier, vendor=vendor, batter=batter, boba=boba, ninja=ninja, knight=knight, dino=dino, lion=lion,
     swift=swift, mango=mango, witch=witch, jelly=jelly, ahma=ahma, cheer=cheer, opera=opera, mask=mask, bear=bear, wildcat=wildcat, lava=lava, robot=robot, goose=goose)
 if __name__ == '__main__':
     for n in sys.argv[2:] or CAST: bpy.ops.wm.read_factory_settings(use_empty=True); CAST[n]().done('p_'+n, sys.argv[1])
