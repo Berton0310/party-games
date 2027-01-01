@@ -23,7 +23,12 @@ function go(f) { keys(f, 'ok ok'); if (f.phase === 'pick') f.key('ok'); assert.e
 
 test('選好之後，自己從示範一路跑到頒獎', () => {
   const { f } = set(3), seen = []; go(f); for (let i = 0; i < 120 * 60 && !(f.phase === 'final' && f.shown === 1); i++) { if (seen.at(-1) !== f.phase) seen.push(f.phase); f.tick(1 / 60); JSON.stringify([f.tv(), f.poses(), f.phone(1)]); }
-  assert.deepEqual(seen, ['demo', 'count', 'play', 'result', 'demo', 'count', 'play', 'final']); assert.equal(f.room.scene, 'podium'); assert.equal(f.phone(1).again, true); assert.ok(!f.phone(2).again); f.key('ok'); assert.equal(f.phase, 'lobby'); assert.equal(f.room.scene, 'lobby');
+  assert.deepEqual(seen, ['demo', 'count', 'play', 'win', 'result', 'demo', 'count', 'play', 'win', 'final']); assert.equal(f.room.scene, 'podium'); assert.equal(f.phone(1).again, true); assert.ok(!f.phone(2).again); f.key('ok'); assert.equal(f.phase, 'lobby'); assert.equal(f.room.scene, 'lobby');
+});
+test('玩完先看這一關誰贏：人還在場上，贏的人歡呼，平手一起，可以跳過', () => {
+  const poses = () => [1, 2, 3].map(n => [n, n, 0, 0, 0, 0]), G = [fake('a', { make: () => ({ poses }) }), fake('b')], { r, f } = set(3, G); go(f); until(f, 'play'); f.input(2, {}); until(f, 'win'); assert.deepEqual(f.tv().won.map(w => [w.name, w.members]), [['P2', [2]]]); assert.equal(r.scene, 'doll', '還沒換場'); run(f, 1); assert.deepEqual(f.poses().map(p => [p[2] > 2, p[5]]), [[false, 0], [true, 5], [false, 0]], '贏的人站高高'); f.input(1, {}); assert.equal(f.phone(1).panel, 'info'); run(f, TIME.win - 1.2); assert.equal(f.phase, 'win'); run(f, .4); assert.equal(f.phase, 'result'); assert.equal(f.rows.find(x => x.side === 'p2').gain, 10);
+  const t = set(3); go(t.f); until(t.f, 'win'); assert.equal(t.f.tv().won.length, 3); t.f.key('skip'); assert.equal(t.f.phase, 'result', '跳過的只有特寫，分數還在'); assert.equal(t.f.rows[0].gain, 10);
+  const L = set(2, [fake('a')]); keys(L.f, 'ok left ok'); until(L.f, 'play'); L.f.input(2, {}); until(L.f, 'win'); L.r.leave(ID(2)); run(L.f, 32); assert.equal(L.f.phase, 'final', '贏的人走了也不會卡住'); JSON.stringify(L.f.tv());
 });
 test('選單：左右移動、確定、返回，房主的手機只是遙控器', () => {
   const { f } = set(2, [fake('a'), fake('b'), fake('big', { min: 5 })]); assert.equal(f.phone(1).start, true); assert.ok(!f.phone(2).start); f.key('ok'); assert.equal(f.phase, 'mode'); assert.equal(f.phone(1).panel, 'pad'); assert.equal(f.phone(2).panel, 'walk'); keys(f, 'left left'); assert.equal(f.cursor, 0); keys(f, 'right right'); assert.equal(f.cursor, 1); f.key('back'); assert.equal(f.phase, 'lobby');
