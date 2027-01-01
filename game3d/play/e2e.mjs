@@ -1,4 +1,4 @@
-// 真的開伺服器、真的連線試一次。整套流程（--full）跑各自、分隊、10 支手機三段，加上測試階段的挑一個玩、你畫我猜，五段同時跑，大約一分鐘，不用另外裝東西
+// 真的開伺服器、真的連線試一次。整套流程（--full）跑各自、分隊、10 支手機三段，加上測試階段的挑一個玩、你畫我猜、數動物，六段同時跑，大約一分鐘，不用另外裝東西
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import net from 'node:net';
@@ -42,19 +42,31 @@ async function whole(port, mode) {
   ok(T + '手機只收到按鈕，沒有名次和分數', [...a.said, ...c.said].every(s => !/"(rows|total|gain|place|name|view)"/.test(s))); await until('再玩', () => a.you.again, 3000); ok(T + '房主可以按再玩', a.you.again && !c.you.again); a.say({ t: 'key', k: 'ok' }); await until('回大廳', () => S.f.phase === 'lobby'); ok(T + '可以再玩一次', S.r.scene === 'lobby');
   ok(T + '伺服器沒有出錯', sv.exitCode === null && !sv.err, sv.err.slice(0, 300)); sv.kill();
 }
+// 測試階段的選單：移到這個遊戲，按確定
+function choose(S, w, id) { const key = k => w.say({ t: 'key', k }); for (const c of S.f.cards) key('left'); for (let i = S.f.cards.findIndex(c => c.id === id); i > 0; i--) key('right'); key('ok'); }
 // 測試階段：挑一個遊戲，玩完回來挑下一個
 async function single(port) {
   const sv = await boot(port), T = '[挑一個] ', S = await tv(port), a = await phone(port, 1, '小安'); await until('加入', () => a.you); a.say({ t: 'key', k: 'ok' });
-  await until('挑遊戲', () => S.f.phase === 'pick' && a.you.panel === 'pad'); ok(T + '一進去就看到所有遊戲', S.f.one && S.f.cards.length > 0 && S.f.cards.every(c => c.name)); a.say({ t: 'key', k: 'ok' });
+  await until('挑遊戲', () => S.f.phase === 'pick' && a.you.panel === 'pad'); ok(T + '一進去就看到所有遊戲', S.f.one && S.f.cards.length > 0 && S.f.cards.every(c => c.name)); choose(S, a, 'doll');
   await until('玩', () => S.f.phase === 'play'); a.say({ t: 'key', k: 'home' }); await until('離開後回來挑', () => S.f.phase === 'pick', 3000); ok(T + '玩到一半可以離開，回來挑別的', S.r.scene === 'lobby');
   a.say({ t: 'key', k: 'ok' }); await until('再玩一次', () => S.f.phase === 'play'); await until('玩完回來挑', () => S.f.phase === 'pick'); ok(T + '玩完回來挑遊戲，不長柱子、不頒獎', !S.seen.includes('result') && !S.seen.includes('final'), S.seen.join(' → '));
   clearInterval(a.timer); ok(T + '伺服器沒有出錯', sv.exitCode === null && !sv.err, sv.err.slice(0, 300)); sv.kill();
 }
 // 在選關卡的畫面只留一個遊戲
 async function only(S, w, id) { if (S.f.phase !== 'pick') return; const key = k => w.say({ t: 'key', k }); for (const c of S.f.cards) key('left'); for (const c of S.f.cards) { if (c.id !== id && c.on) key('ok'); key('right'); } await until('只選一個', () => S.f.cards.every(c => !c.on === (c.id !== id))); key('ok'); }
+// 數動物：兩支手機數一場，一個全對、一個少報，看分數和加倍對不對
+async function animals(port) {
+  const sv = await boot(port), S = await tv(port), T = '[數動物] ', L = [await phone(port, 1, '小安'), await phone(port, 2, '阿凱')]; await until('加入', () => L.every(w => w.you)); const key = k => L[0].say({ t: 'key', k }), act = (w, m) => w.say({ t: 'g', m }); key('ok'); await until('挑遊戲', () => S.f.phase === 'pick'); choose(S, L[0], 'count'); await until('選玩法', () => S.f.phase === 'mode'); key('left'); key('ok'); await until('示範', () => S.f.phase === 'demo' && S.f.game === 'count'); key('skip');
+  const step = (r, s) => until(`第 ${r} 題 ${s}`, () => S.f.view?.step === s && S.f.view.round === r, 40000); let leak = false, good = true;
+  for (let r = 1; r <= 2; r++) {
+    if (!await step(r, 'run')) break; const v = S.f.view, n = v.herd.filter(h => h[0] === v.kind).length + v.herd.filter(h => h[4] === v.kind).length; for (let i = 1; i <= n; i++) act(L[0], { k: 'set', v: i }); act(L[1], { k: 'set', v: n - 3 }); if (r === 2) act(L[0], { k: 'star' }); await step(r, 'fix'); leak ||= 'n' in S.f.view || 'nums' in S.f.view; await until('數字有到', () => L[0].you.n === n && L[1].you.n === n - 3); for (const w of L) act(w, { k: 'ok' });
+    await step(r, 'result'); const g = no => S.f.view.gain.find(x => x[0] === no)[1]; good &&= S.f.view.n === n && g(1) === [10, 26][r - 1] && g(2) === 0;
+  }
+  ok(T + '公布前沒有洩漏答案', !leak); ok(T + '答對 10 分，連對加倍 26 分，差三隻 0 分', good); key('home'); ok(T + '離開後回來挑遊戲', await until('回來挑', () => S.f.phase === 'pick', 3000)); ok(T + '伺服器沒有出錯', sv.exitCode === null && !sv.err, sv.err.slice(0, 300)); sv.kill();
+}
 // 你畫我猜：兩支手機輪流畫和猜，中間斷線一次
 async function picture(port) {
-  const sv = await boot(port), S = await tv(port), T = '[你畫我猜] ', ink = []; let all = 0; S.on('message', d => { const m = JSON.parse(d); if (m.t === 'd') { if (m.all) { ink.length = 0; all++; } ink.push(...m.list); } }); let L = [await phone(port, 1, '小安'), await phone(port, 2, '阿凱')]; await until('加入', () => L.every(w => w.you)); const key = k => L[0].say({ t: 'key', k }); key('ok'); await until('挑遊戲', () => S.f.phase === 'pick'); for (const c of S.f.cards) key('left'); for (let i = S.f.cards.findIndex(c => c.id === 'draw'); i > 0; i--) key('right'); key('ok'); await until('選玩法', () => S.f.phase === 'mode'); key('left'); key('ok'); await until('示範', () => S.f.phase === 'demo' && S.f.game === 'draw'); key('skip');
+  const sv = await boot(port), S = await tv(port), T = '[你畫我猜] ', ink = []; let all = 0; S.on('message', d => { const m = JSON.parse(d); if (m.t === 'd') { if (m.all) { ink.length = 0; all++; } ink.push(...m.list); } }); let L = [await phone(port, 1, '小安'), await phone(port, 2, '阿凱')]; await until('加入', () => L.every(w => w.you)); const key = k => L[0].say({ t: 'key', k }); key('ok'); await until('挑遊戲', () => S.f.phase === 'pick'); choose(S, L[0], 'draw'); await until('選玩法', () => S.f.phase === 'mode'); key('left'); key('ok'); await until('示範', () => S.f.phase === 'demo' && S.f.game === 'draw'); key('skip');
   const act = (w, m) => w.say({ t: 'g', m }), step = (r, s) => until(`第 ${r} 題 ${s}`, () => S.f.view?.step === s && S.f.view.round === r, 30000); let seenAnswer = false, turns = new Set();
   for (let r = 1; r <= 4; r++) {
     if (!await step(r, 'pick')) break; let d = L[S.f.view.drawer - 1], g = L[2 - S.f.view.drawer]; turns.add(S.f.view.drawer); await until('選題', () => d.you.panel === 'choice'); act(d, { k: 'pick', i: r % 3 }); await step(r, 'draw'); await until('畫板', () => d.you.panel === 'draw' && g.you.panel === 'guess'); const w = d.you.word;
@@ -73,4 +85,4 @@ async function crowd(port) {
   const el = (performance.now() - t0) / 1000, gap = S.snaps.slice(1).map((v, i) => v - S.snaps[i]).sort((x, y) => x - y), rt = L.flatMap(w => w.rt).sort((x, y) => x - y); ok('10 支手機一起玩，每秒更新約 60 次', S.snaps.length / el > 55, `${(S.snaps.length / el).toFixed(1)} 次/秒，間隔 95% ${gap[gap.length * .95 | 0].toFixed(1)} 毫秒，來回 95% ${rt[rt.length * .95 | 0].toFixed(1)} 毫秒`);
   for (const w of L) clearInterval(w.timer); ok('10 支手機時伺服器沒有出錯', sv.exitCode === null && !sv.err, sv.err.slice(0, 300)); sv.kill();
 }
-await Promise.all([whole(8123, 'solo'), whole(8124, 'team'), crowd(8125), single(8126), picture(8127)]); console.log(fails.length ? '失敗：' + fails.join('、') : '全部通過'); process.exit(fails.length ? 1 : 0);
+await Promise.all([whole(8123, 'solo'), whole(8124, 'team'), crowd(8125), single(8126), picture(8127), animals(8128)]); console.log(fails.length ? '失敗：' + fails.join('、') : '全部通過'); process.exit(fails.length ? 1 : 0);

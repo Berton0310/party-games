@@ -1,8 +1,9 @@
 // 大廳：左手搖桿、右手跳。上面一顆換角色，房主多一顆開始
-import { el, button } from '../../dom.js';
+import { el } from '../../dom.js';
+import { btn } from '../icons.js';
 const R = 55;      // 搖桿推到底是幾像素
 export default { make(root, { send, key, feel }) {
-  const zone = el('div', 'zone'), ring = el('div', 'ring'), nub = el('div', 'nub'), jump = button('jump', '跳'), top = el('div', 'top'), swap = button('', '換角色', () => { feel.tap(2); send({ t: 'face' }); }), start = button('start', '開始 ▶', () => { feel.win(); key('ok'); });
+  const zone = el('div', 'zone'), ring = el('div', 'ring'), nub = el('div', 'nub'), jump = btn('jump', 'jump', '跳'), top = el('div', 'top'), swap = btn('', 'swap', '換角色', () => { feel.tap(2); send({ t: 'face' }); }), start = btn('start', 'play', '開始', () => { feel.win(); key('ok'); });
   ring.append(nub); zone.append(ring); top.append(swap, start); root.append(zone, jump, top);
   // 左半邊手指按哪裡，哪裡就是中心，不用低頭找
   let pid = null, ox = 0, oy = 0, X = 0, Y = 0, dirty = false, beat = 0, raf = 0;

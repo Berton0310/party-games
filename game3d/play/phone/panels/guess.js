@@ -1,8 +1,9 @@
 // 猜答案：打字送出，或按「給我選」從四張選一張。對不對由伺服器說
 import { el, button } from '../../dom.js';
+import { btn, face } from '../icons.js';
 const COLORS = ['#ff4d6a', '#2f8cff', '#ffb52e', '#25b36b'];
 export default { make(root, { send, feel }) {
-  const form = el('form'), box = el('input'), go = button('go', '猜！'), note = el('b', 'note'), help = button('help', '給我選', () => { feel.tap(3); box.blur(); send({ t: 'g', m: { k: 'cards' } }); }), grid = el('div', 'grid'), done = el('b', 'done', '✓');
+  const form = el('form'), box = el('input'), go = btn('go', 'send', '猜'), note = el('b', 'note'), help = btn('help', 'cards', '給我選', () => { feel.tap(3); box.blur(); send({ t: 'g', m: { k: 'cards' } }); }), grid = el('div', 'grid'), done = el('div', 'done ib'); done.append(...face('check', '猜對了'));
   go.type = 'submit'; box.maxLength = 12; box.autocomplete = 'off'; box.enterKeyHint = 'send'; box.setAttribute('aria-label', '答案'); note.setAttribute('role', 'status'); form.append(box, go); root.append(form, note, grid, help, done);
   let n = -1, page, was = false, shape = '';
   form.onsubmit = e => { e.preventDefault(); const v = box.value.trim(); if (!v) return box.focus(); send({ t: 'g', m: { k: 'say', v } }); feel.tap(2); box.value = ''; box.focus(); };

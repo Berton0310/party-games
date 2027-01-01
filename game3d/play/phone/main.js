@@ -1,6 +1,7 @@
 // 手機是遙控器：只有按鈕、顏色和手感。遊戲畫面、說明、名次全部在電視上。每種按法一個檔，在 panels/
 import panels from 'all:panels';
 import { el, button, logo, icon } from '../dom.js';
+import { btn } from './icons.js';
 import { makeFeel } from './feel.js';
 const $ = s => document.querySelector(s), feel = makeFeel();
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
@@ -10,13 +11,13 @@ let ws, want = false, rtt = 0, now = '', panel = null, name = store.get('name') 
 const send = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }, key = k => send({ t: 'key', k });
 
 // 加入：一顆大按鈕，名字不打也可以。角色進去之後看著電視換
-const field = el('input'), err = el('div', 'err'), enter = button('big', '玩！', () => { name = field.value; store.set('name', name); err.textContent = ''; want = true; feel.wake(); feel.tap(); send({ t: 'join', id, name }); });
+const field = el('input'), err = el('div', 'err'), enter = btn('big', 'play', '玩', () => { name = field.value; store.set('name', name); err.textContent = ''; want = true; feel.wake(); feel.tap(); send({ t: 'join', id, name }); });
 field.maxLength = 6; field.placeholder = '名字'; field.value = name; field.autocomplete = 'off'; field.setAttribute('aria-label', '名字，不打也可以'); err.setAttribute('role', 'status'); icon(); $('#in').append(logo(), field, enter, err);
 
 // 房主才有：暫停、跳過、離開
 const box = el('div', 'box'), dots = button('dots', '⋯', () => { box.hidden = !box.hidden; }); dots.setAttribute('aria-label', '房主選單'); box.hidden = true;
-for (const [t, k] of [['❚❚ 暫停', 'pause'], ['▶▌ 跳過', 'skip'], ['✕ 離開', 'home']]) box.append(button('', t, () => { box.hidden = true; feel.tap(); key(k); })); $('#menu').append(dots, box);
-const resume = button('big', '▶', () => { feel.tap(); key('pause'); }); resume.setAttribute('aria-label', '繼續'); $('#paused').append(resume);
+for (const [i, t, k] of [['pause', '暫停', 'pause'], ['skip', '跳過', 'skip'], ['exit', '離開', 'home']]) box.append(btn('', i, t, () => { box.hidden = true; feel.tap(); key(k); })); $('#menu').append(dots, box);
+const resume = btn('big', 'play', '繼續', () => { feel.tap(); key('pause'); }); $('#paused').append(resume);
 
 function show(d) {
   const n = Object.hasOwn(panels, d.panel) ? d.panel : 'info'; document.body.style.background = d.color || '';
