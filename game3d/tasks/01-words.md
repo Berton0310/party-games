@@ -1,5 +1,5 @@
 ---
-狀態: 可以派
+狀態: 雲端的 Claude 在做
 可以改: game3d/play/words.mjs
 檢查: node --test game3d/play/words.test.mjs
 分鐘: 15

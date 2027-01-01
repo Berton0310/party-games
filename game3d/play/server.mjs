@@ -1,5 +1,6 @@
 // 伺服器：網頁、連線、轉送。規則和流程都在 core/ 和 games/
-// node play/server.mjs [--port 8095] [--key 金鑰] [--no-open]
+// node play/server.mjs [--port 8095] [--key 金鑰] [--no-open] [--full]
+// 現在是測試階段：一次挑一個遊戲玩。--full 才是選好幾關、算總分、頒獎的整套流程
 import http from 'node:http';
 import dgram from 'node:dgram';
 import fs from 'node:fs';
@@ -12,13 +13,14 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { Room } from './core/room.mjs';
 import { Flow } from './core/flow.mjs';
+import { Single } from './core/single.mjs';
 import { loadGames } from './core/games.mjs';
 import { SCENES, CAST } from './core/scenes.mjs';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url)), req = createRequire(import.meta.url), QRCode = req('../../手機版/qr/index.js'), QRLevel = req('../../手機版/qr/QRErrorCorrectLevel.js');
 const arg = n => { const i = process.argv.indexOf('--' + n); return i < 0 ? null : process.argv[i + 1] || true; };
 const PORT = +(arg('port') || 8095), KEY = String(arg('key') || crypto.randomBytes(9).toString('hex'));   // 電視和測試台的網址才有 KEY
-const room = new Room(), flow = new Flow(room, await loadGames());
+const room = new Room(), flow = new (process.argv.includes('--full') ? Flow : Single)(room, await loadGames());
 
 // ---- 網址 ----
 // 一台電腦可能有好幾個網址（Wi-Fi、行動熱點、VPN），排最前面的是真的在上網的那個。UDP 的 connect 只查路線，不會送出東西
