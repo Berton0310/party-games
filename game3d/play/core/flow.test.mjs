@@ -82,3 +82,8 @@ test('滿 10 人時角色和顏色都不重複，第 11 個人進不來', () => 
 test('用搖桿的遊戲：示範時不能先跑，開始後可以走', () => {
   const { r, f } = set(1, [fake('a')]); go(f); assert.equal(f.moving, false); run(f, 3); assert.ok(!r.byNo(1).air, '要站在地上'); until(f, 'play'); assert.equal(f.moving, true); const p = r.byNo(1), x = p.x; for (let i = 0; i < 30; i++) { r.input(p, 1, 0); f.tick(1 / 60); } assert.ok(p.x - x > 1);
 });
+test('有畫布的遊戲：由遊戲決定誰拿畫筆，換頁就是白紙，畫的時候會通知遊戲', () => {
+  let inked = 0; const { r, f } = set(3, [fake('a', { scene: 'draw', make: () => ({ drawer: 2, page: 1, pen: [], ink() { inked++; } }) })]), line = { s: 1, c: 0, w: 0, p: [1, 2] };
+  go(f); until(f, 'play'); run(f, .1); assert.equal(r.drawer, 2); assert.equal(f.draw(r.byNo(1), line), null); assert.ok(f.draw(r.byNo(2), line)); assert.equal(inked, 1); assert.equal(r.board.strokes.length, 1); r.remove(ID(3)); run(f, .1); assert.equal(r.drawer, 2); assert.equal(r.board.strokes.length, 1, '有人離開，圖還在');
+  f.inst.drawer = 1; f.inst.page = 2; run(f, .1); assert.equal(r.drawer, 1); assert.equal(r.board.strokes.length, 0); f.inst.pen.push(line); run(f, .1); assert.equal(f.inked.length, 1);
+});
