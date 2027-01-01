@@ -36,10 +36,23 @@ export function makeSound() {
     shell: () => { tone(220, { to: 110, len: .3, type: 'triangle', vol: .4 }); tone(165, { at: .25, to: 82, len: .4, type: 'triangle', vol: .4 }); },
     finish: () => { arp([72, 76, 79, 84, 88], .07, { vol: .3 }); noise({ f: 5000, len: .5, type: 'highpass', vol: .12 }); },
     cheer: () => { noise({ f: 1300, q: .6, len: 1.8, vol: .22, attack: .25 }); noise({ f: 2400, q: .8, len: 1.5, vol: .12, attack: .15 }); for (let i = 0; i < 14; i++) noise({ at: Math.random() * 1.5, f: 1800 + Math.random() * 900, len: .03, vol: .2 }); },
+    hmm: () => { tone(300, { to: 190, len: .22, type: 'sawtooth', vol: .2 }); noise({ f: 900, to: 400, len: .18, vol: .14 }); },
+    grab: () => { arp([76, 81, 85, 88, 93], .05, { vol: .3 }); noise({ f: 7000, len: .35, type: 'highpass', vol: .14 }); },
+    angry: () => { [0, .16, .32].forEach((at, i) => tone(150 - i * 18, { at, to: 70, len: .2, type: 'sawtooth', vol: .26 })); noise({ f: 500, to: 2600, len: .5, vol: .2 }); },
+    box: () => { noise({ f: 1800, len: .09, vol: .3 }); arp([67, 72, 76], .05, { type: 'square', vol: .13, len: .14 }); },
+    dash: () => { tone(260, { to: 1400, len: .35, type: 'sawtooth', vol: .15 }); noise({ f: 700, to: 5200, len: .4, vol: .25 }); },
+    leaf: () => { arp([79, 84, 91], .06, { vol: .2, len: .3 }); noise({ f: 5200, len: .25, vol: .1 }); },
+    block: () => { tone(1500, { to: 2200, len: .1, vol: .25 }); noise({ f: 4200, to: 1500, len: .3, vol: .22 }); },
+    throw: () => tone(380, { to: 1250, len: .5, vol: .26 }),
+    call: () => { tone(740, { len: .1, type: 'square', vol: .2 }); tone(988, { at: .1, len: .24, type: 'square', vol: .2 }); },
+    boost: () => arp([72, 77, 81], .06, { type: 'square', vol: .12, len: .2 }),
     ding: () => { tone(note(84), { len: .5, type: 'triangle', vol: .3 }); tone(note(91), { at: .04, len: .5, vol: .15 }); },
     bell: () => { tone(880, { len: .7, type: 'square', vol: .16 }); tone(1109, { at: .01, len: .7, type: 'square', vol: .12 }); },
     fanfare: () => { [[67, 0], [67, .14], [67, .28], [72, .42], [76, .7], [79, .98]].forEach(([n, at], i) => { const len = i > 2 ? .5 : .13; tone(note(n), { at, len, type: 'sawtooth', vol: .17 }); tone(note(n - 5), { at, len, type: 'triangle', vol: .2 }); }); tone(note(84), { at: 1.26, len: 1.3, type: 'sawtooth', vol: .16 }); tone(note(76), { at: 1.26, len: 1.3, type: 'triangle', vol: .2 }); noise({ at: 1.26, f: 6000, len: 1, type: 'highpass', vol: .18 }); }
   };
+  // 旁白：用電腦內建的台灣國語唸出來。沒有這種語音就安靜，所以只看畫面也要懂
+  const talk = window.speechSynthesis; let voice = null;
+  const choose = () => { const L = talk.getVoices().filter(v => /^zh[-_]TW/i.test(v.lang)); voice = L.find(v => v.localService) || L[0] || null; }; if (talk) { choose(); talk.addEventListener?.('voiceschanged', choose); }
   // 提早一點把音符排好，畫面卡一下音樂也不會亂
   setInterval(() => {
     if (!song || !S.on) return; const G = SONGS[song], dt = 30 / G.bpm; if (next < S.now) next = S.now + .03;
@@ -50,7 +63,10 @@ export function makeSound() {
   }, 60);
   return {
     wake: S.wake, get on() { return S.on; },
-    play(name) { FX[name]?.(); },
+    play(name) { FX[name]?.(); }, names: Object.keys(FX),
+    // 唸一句話，會打斷上一句；唸的時候音樂先小聲。hush：馬上閉嘴
+    say(text) { if (!talk || !voice || !S.on) return; talk.cancel(); const u = new SpeechSynthesisUtterance(text); u.voice = voice; u.lang = voice.lang; u.rate = .95; u.onstart = () => bus?.gain.setTargetAtTime(.28, S.now, .05); u.onend = u.onerror = () => bus?.gain.setTargetAtTime(.9, S.now, .2); talk.speak(u); },
+    hush() { talk?.cancel(); },
     rise(k) { tone(note(60 + k * 24), { len: .07, type: 'square', vol: .08 }); },      // 柱子往上長，k 0～1
     roll(sec) { const n = sec * 22 | 0; for (let i = 0; i < n; i++) noise({ at: i / 22, f: 260, q: .8, len: .05, vol: .1 + .22 * i / n }); rollOff = sec; },
     // 換音樂；空的就是馬上停，木頭人紅燈靠這個

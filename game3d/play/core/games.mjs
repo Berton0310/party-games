@@ -11,7 +11,8 @@ export function problem(g, folder) {
   if (!Number.isInteger(g.min) || g.min < 1) return 'min 要是 1 以上的整數';
   if (!Array.isArray(g.modes) || !g.modes.length || !g.modes.every(m => m === 'solo' || m === 'team')) return 'modes 只能放 solo、team';
   if (!(g.sec > 0)) return '少了 sec';
-  if (!(g.demo > 0 && g.demo <= 15)) return 'demo 是示範幾秒，15 秒以內';
+  if (!(g.demo > 0 && g.demo <= 40)) return 'demo 是示範幾秒，40 秒以內';
+  if (g.try !== undefined && !(g.try > 0 && g.try <= 20)) return 'try 是試玩最多幾秒，20 秒以內';
   if (typeof g.create !== 'function') return '少了 create()';
   return '';
 }

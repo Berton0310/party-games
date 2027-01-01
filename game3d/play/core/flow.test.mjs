@@ -39,7 +39,20 @@ test('選邊站：站哪一半就是哪一隊，有一邊沒人就等', () => {
 });
 test('選邊站：電腦玩家會自己分成兩邊，房主可以提早開始', () => { const r = new Room(), f = new Flow(r, [fake('a')], () => .5); r.join(ID(1), 'P1', 'boba'); for (let i = 0; i < 5; i++) r.bots(1); keys(f, 'ok right ok'); run(f, 6); const [a, b] = f.count; assert.ok(a >= 2 && b >= 2, `${a} 比 ${b}`); assert.equal(f.phase, 'sides'); f.key('ok'); run(f, .1); assert.equal(f.phase, 'demo'); });
 test('亂七八糟的按鍵不會壞掉', () => { const { f } = set(2); for (const k of ['__proto__', null, {}, 5, undefined, 'constructor', 'pause', 'skip', 'home', 'back', 'left']) f.key(k); assert.equal(f.phase, 'lobby'); f.setReady(99); f.setReady(1); f.input(1, {}); assert.equal(f.ready.size, 0); });
-test('大家都準備好就提早開始，少一個人就等', () => { const { f } = set(2); go(f); run(f, 1); f.setReady(1); run(f, 1); assert.equal(f.phase, 'demo'); assert.deepEqual(f.tv().ready, [1]); f.setReady(2); run(f, 1); assert.equal(f.phase, 'count'); run(f, TIME.count); assert.equal(f.phase, 'play'); });
+test('第一次玩：示範不能被點掉，演完換大家試玩，試玩不算分', () => {
+  const made = [], g = fake('a', { try: 3 }), create = g.create; g.create = o => { made.push(o.practice); const m = create(o); m.mode = o.mode; return m; };
+  const { f } = set(2, [g]); go(f); assert.equal(f.phone(1).panel, 'info', '手機沒有按鈕，只能看電視'); f.setReady(1); f.setReady(2); run(f, 3); assert.equal(f.phase, 'demo'); assert.deepEqual(f.tv().ready, []);
+  until(f, 'try'); assert.equal(made.at(-1), true); assert.equal(f.inst.mode, 'solo'); assert.equal(f.phone(1).panel, 'tap'); assert.equal(f.moving, true); assert.ok(f.tv().view); f.input(1, {}); f.input(1, {}); assert.equal(f.inst.result()[0].score, 2);
+  until(f, 'count'); assert.equal(made.at(-1), false); assert.equal(f.inst.result()[0].score, 0, '試玩走的不算'); run(f, TIME.count + .1); assert.equal(f.phase, 'play'); f.input(2, {}); until(f, 'final'); assert.equal(f.rows[0].side, 'p2');
+});
+test('試玩：遊戲說夠了就提早結束，寫壞了就跳過這一關', () => {
+  const { f } = set(1, [fake('a', { try: 50 })]); go(f); until(f, 'try'); const t = f.left; until(f, 'count', 8); assert.ok(f.left < t); quiet(() => { const b = set(1, [fake('x', { try: 5, make: () => ({ tick() { throw new Error('壞了'); } }) }), fake('b')]).f; go(b); until(b, 'try'); run(b, .1); assert.equal(b.meta.id, 'b'); });
+});
+test('玩過的人可以點滿一圈跳過教學，有新來的人就不行', () => {
+  const { r, f } = set(2, [fake('a', { try: 4 })]); go(f); until(f, 'final'); run(f, 10); f.key('ok'); go(f); assert.equal(f.phone(1).panel, 'ready'); run(f, 1); f.setReady(1); run(f, 1); assert.equal(f.phase, 'demo', '少一個人就等'); assert.deepEqual(f.tv().ready, [1]); f.setReady(2); run(f, 1); assert.equal(f.phase, 'count', '試玩也跳過');
+  until(f, 'final'); run(f, 10); f.key('ok'); r.join(ID(3), '新來的'); go(f); assert.equal(f.phone(1).panel, 'info'); f.setReady(1); f.setReady(2); f.setReady(3); run(f, 2); assert.equal(f.phase, 'demo'); until(f, 'try');
+});
+test('房主可以跳過教學，直接開始', () => { const { f } = set(2, [fake('a', { try: 4 })]); go(f); run(f, 1); assert.ok(f.phone(1).menu); f.key('skip'); assert.equal(f.phase, 'count'); const e = set(2, [fake('a', { try: 4 })]).f; go(e); until(e, 'try'); e.input(1, {}); e.key('skip'); assert.equal(e.phase, 'count'); assert.equal(e.inst.result()[0].score, 0); });
 test('各自玩：名次、加分、最後一關雙倍', () => {
   const { f } = set(3); go(f); until(f, 'play'); f.input(2, {}); f.input(2, {}); f.input(3, {}); until(f, 'result'); assert.deepEqual(gains(f), { p2: 10, p3: 8, p1: 6 }); until(f, 'play'); f.input(1, {}); until(f, 'final'); assert.deepEqual(f.rows.map(r => [r.side, r.total]), [['p2', 26], ['p1', 26], ['p3', 24]], '同分時比第二名的次數');
 });
@@ -52,7 +65,7 @@ test('房主斷線就換人，全部斷線會暫停，回來接著玩', () => {
 });
 test('人都走光就回大廳', () => { const { r, f } = set(1); go(f); until(f, 'play'); r.leave(ID(1)); run(f, 32); assert.equal(f.phase, 'lobby'); });
 test('暫停會停、跳過不給分', () => {
-  const { f } = set(2); go(f); until(f, 'play'); f.key('pause'); run(f, 9); assert.equal(f.phase, 'play'); f.input(1, {}); f.key('pause'); f.key('skip'); assert.equal(f.phase, 'demo'); assert.equal(f.at, 1); until(f, 'final'); assert.deepEqual(f.rows.map(r => r.total), [20, 20]); const e = set(1, [fake('a')]).f; go(e); e.key('skip'); assert.equal(e.phase, 'lobby');
+  const { f } = set(2); go(f); until(f, 'play'); f.key('pause'); run(f, 9); assert.equal(f.phase, 'play'); f.input(1, {}); f.key('pause'); f.key('skip'); assert.equal(f.phase, 'demo'); assert.equal(f.at, 1); assert.equal(f.paused, ''); until(f, 'final'); assert.deepEqual(f.rows.map(r => r.total), [20, 20]); const e = set(1, [fake('a')]).f; go(e); until(e, 'play'); e.key('skip'); assert.equal(e.phase, 'lobby');
 });
 test('一個遊戲寫壞了，跳過它，其他照玩', () => quiet(() => {
   const boom = () => { throw new Error('壞了'); }; for (const make of [() => ({ tick: boom }), () => ({ tv: boom }), () => ({ result: boom }), () => ({ input: boom }), () => ({ phone: boom })]) { const { f } = set(2, [fake('x', { make }), fake('b')]); go(f); for (let i = 0; i < 60 * 60 && f.phase !== 'final'; i++) { f.tick(1 / 60); f.tv(); f.phone(1); if (f.phase === 'play') f.input(1, {}); } assert.equal(f.phase, 'final'); }

@@ -13,7 +13,7 @@ games/doll/
 ## 先記住：這是遊戲，不是網頁
 
 - **電視演，手機按**。手機只是遙控器：大按鈕、一種底色、最多兩個字。不放遊戲畫面、角色、進度、名次、分數。例外：畫板，和只有這個人能看的東西。
-- **不寫說明文字**。怎麼玩用 `demo()` 在場上演一遍：一個做對，一個做錯出糗，15 秒內。
+- **不寫說明文字**。怎麼玩用 `demo()` 在場上演一遍：一個做對，一個做錯出糗。**慢慢來**，一次只教一件事，一件事至少停 3 秒，字幕六個字以內，旁白講一句。規則以外的小東西（道具之類）第一次出現時再用旁白講，不要塞進示範。
 - 字只用一兩個大字（`hud.slam('停！')`），馬上收掉。
 - 開始、成功、失敗、時間快到，都要有動作、聲音、鏡頭或特效，而且在同一瞬間發生。
 - 越少見的事越大聲。每個人每次都會發生的事，只給小回饋。
@@ -39,13 +39,16 @@ export default {
   scene: 'doll',                 // core/scenes.mjs 裡的場地
   min: 1,                        // 最少幾人
   modes: ['solo', 'team'],       // 支援各自、分隊
-  sec: 90,                       // 最久幾秒，超過一定要結束
-  demo: 11,                      // 示範演幾秒，15 秒以內
-  create({ sides, random }) { return new Game(...); }
+  sec: 150,                      // 最久幾秒，超過一定要結束
+  demo: 34,                      // 示範演幾秒，40 秒以內，含開頭 1.2 秒的遊戲名稱
+  try: 14,                       // 選填。試玩最多幾秒，20 秒以內。沒寫就不試玩
+  create({ sides, random, mode, practice }) { return new Game(...); }
 };
 ```
 
-`sides` 是 `[{ id, members: [玩家編號] }]`。各自玩時一個人就是一邊。`random()` 用法跟 `Math.random()` 一樣，要用傳進來的這個，測試才能重現。
+`sides` 是 `[{ id, members: [玩家編號] }]`。各自玩時一個人就是一邊。`random()` 用法跟 `Math.random()` 一樣，要用傳進來的這個，測試才能重現。`mode` 是 `'solo'` 或 `'team'`。`practice` 是 `true` 代表試玩：只讓大家練一次最基本的操作，玩夠了就把 `done` 變 `true`，不算分。
+
+順序是：示範 → 試玩 → 「正式開始」3、2、1 → 玩。第一次玩一定要看完示範；在場的人都玩過這一關，手機才會出現「點滿一圈就跳過」。房主隨時可以按跳過。
 
 ## create 回傳的物件
 
@@ -75,7 +78,7 @@ export default {
 | `walk` | 搖桿和跳，用走路的遊戲才需要 | 伺服器直接移動角色 |
 | `info` | `{ big, small }`。都不給就顯示電視圖案，意思是抬頭看電視 | 沒有 |
 
-`feel` 是手感，換了才會震動加出聲：`go`、`stop`、`bad`、`win`。
+`feel` 是手感，換了才會震動加出聲：`go`、`stop`、`bad`、`win`。`rest` 是安靜。
 
 需要新的面板就加一個檔案，寫法看 `phone/panels/` 裡現有的。
 
@@ -85,7 +88,8 @@ export default {
 export default { make({ build, root, hud, actors, cam, fx, sound, flow }) {
   return {
     demo(t, dt) {},        // 示範，t 是演了幾秒。一定要有
-    demoEnd() {},          // 示範演完或被跳過，把臨時演員收掉
+    demoEnd() {},          // 示範演完或被跳過，把臨時演員收掉。隨時可能被叫
+    reset() {},            // 試玩開始前、正式開始前各叫一次，把畫面清回剛開始
     update(view, flow) {}, // view 是 rules.mjs 的 tv()
     event(e) {},           // rules.mjs push 的事件
     frame(dt, t) {},       // 每一格
@@ -102,11 +106,11 @@ export default { make({ build, root, hud, actors, cam, fx, sound, flow }) {
 | `actors` | `extra('dino')` 臨時演員、`prop(no, 東西)` 身上的道具、`note(no, 3)` 名字上的小字、`at(no)` 位置 |
 | `cam` | `home()` 平常從哪裡看、`near()` 推近一個人、`shot()` 指定位置、`back()` 回去、`shake()` 晃一下 |
 | `fx` | `burst()` 彩帶炸開、`dust()` 灰塵、`confetti()` 從天上掉 |
-| `sound` | `play('caught')`、`music('run')`、`music('')` 停。名稱看 `tv/sound.js` |
-| `hud` | `slam('衝！')` 大字、`pad('one', 'boba')` 教學用的手機和手指 |
+| `sound` | `play('caught')`、`music('run')`、`music('')` 停。名稱看 `tv/sound.js`。`say('一直點，就會往前走')` 用電腦的台灣國語唸，電腦沒有這種語音就不會唸，所以只看畫面也要懂 |
+| `hud` | `slam('衝！')` 大字、`cap('一直點', 顏色)` 教學的字幕、`pad('one', 'boba')` 教學用的手機和手指 |
 | `tv/cues.js` | `cues()` 第幾秒做什麼、`path()` 第幾秒走到哪 |
 
-位置、勝負都聽伺服器的，這裡只負責演。剩 10 秒的倒數、關卡名稱、暫停、結果和頒獎，地基已經做好了。
+位置、勝負都聽伺服器的，這裡只負責演。剩 10 秒的倒數、關卡名稱、「示範」「試玩」的牌子、暫停、結果和頒獎，地基已經做好了。
 
 ## 檢查
 

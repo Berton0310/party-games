@@ -22,8 +22,8 @@ function open(f) {
   const [key, mod] = pick(f); if (key === show?.key) return; close(); if (!key) return;
   const set = stage.group(), root = el('div', 'show'); $('#show').append(root); show = { key, set, root, v: {} }; if (mod) show.v = mod.make({ g: set.g, build: set.build, root, hud, actors, cam, fx, sound, hello: () => hi, flow: () => flow });
 }
-function close() { if (!show) return; if (demo >= 0) endDemo(); show.v.close?.(); show.set.close(); show.root.remove(); actors.quiet(); hud.clock(0); cam.back(); show = null; }
-function endDemo() { demo = -1; show.v.demoEnd?.(); for (const p of people) actors.note(p.no, ''); cam.back(2.5); }
+function close() { if (!show) return; if (demo >= 0) endDemo(); show.v.close?.(); hud.tag(''); hud.cap(''); sound.hush(); show.set.close(); show.root.remove(); actors.quiet(); hud.clock(0); cam.back(); show = null; }
+function endDemo() { demo = -1; show.v.demoEnd?.(); hud.tag(''); hud.cap(''); sound.hush(); for (const p of people) actors.note(p.no, ''); cam.back(2.5); }
 
 const on = {
   hi(m) { const n = m.qr.length, c = el('canvas'), x = c.getContext('2d'); c.width = c.height = n + 4; x.fillStyle = '#fff'; x.fillRect(0, 0, n + 4, n + 4); x.fillStyle = '#1f2550'; m.qr.forEach((l, j) => [...l].forEach((v, i) => v === '1' && x.fillRect(i + 2, j + 2, 1, 1))); hi = { qr: c, url: m.url.replace(/^http:\/\/|\/$/g, '') }; },
@@ -37,12 +37,14 @@ const on = {
   e(m) { for (const e of m.list) { if (e.k === 'ready') { sound.play('ok'); actors.note(e.no, '✓'); } show?.v.event?.(e, flow); } }
 };
 function paint() {
-  const f = flow, turned = f.phase + f.at !== phase; open(f); hud.pause(f.paused); actors.leader(f.phase === 'lobby' ? f.leader : 0); actors.teams(f.mode === 'team' && !['lobby', 'mode', 'pick'].includes(f.phase));
+  const f = flow, turned = f.phase + f.at !== phase; open(f); hud.pause(f.paused); if (f.paused) sound.hush(); actors.leader(f.phase === 'lobby' ? f.leader : 0); actors.teams(f.mode === 'team' && !['lobby', 'mode', 'pick'].includes(f.phase));
   if (turned && demo >= 0 && f.phase !== 'demo') endDemo();
-  if (turned) { phase = f.phase + f.at; if (f.phase === 'demo') { demo = 0; if (f.at === 1) actors.crown([]); hud.title(f.name, f.mult > 1); } if (f.phase === 'count') { left = 0; sound.music(''); } }
+  if (turned) { phase = f.phase + f.at; if (f.phase === 'demo') { demo = 0; if (f.at === 1) actors.crown([]); hud.title(f.name, f.mult > 1); hud.tag('示範'); }
+    if (f.phase === 'try') { show?.v.reset?.(); hud.tag('試玩'); hud.slam('換你！', { hold: 1 }); sound.play('go'); sound.say('換大家試試看，不算分'); }
+    if (f.phase === 'count') { left = 0; hud.wipe(); hud.hush(); show?.v.reset?.(); cam.back(4); hud.tag(''); sound.music(''); hud.slam('正式開始', { hold: 1.5, cls: 'mid' }); sound.play('title'); sound.say('正式開始'); } }
   if (f.phase === 'demo') for (const no of f.ready) actors.note(no, '✓');
-  if (f.phase === 'count' && f.left !== left && f.left > 0) { left = f.left; hud.slam(left, { hold: .75, cls: 'num' }); sound.play('beep'); cam.shake(.06); }
-  if (['demo', 'count', 'play'].includes(f.phase)) { if (f.phase === 'play' && f.view) { show?.v.update?.(f.view, f); hud.clock(f.view.left || 0); } } else show?.v.update?.(f, people);
+  if (f.phase === 'count' && f.left !== left && f.left > 0 && f.left <= 3) { left = f.left; hud.slam(left, { hold: .75, cls: 'num' }); sound.play('beep'); cam.shake(.06); }
+  if (['demo', 'try', 'count', 'play'].includes(f.phase)) { const live = f.phase === 'play' || f.phase === 'try'; if (live && f.view) show?.v.update?.(f.view, f); hud.clock((f.phase === 'play' && f.view?.left) || 0); } else show?.v.update?.(f, people);
 }
 
 (function connect() {

@@ -15,7 +15,7 @@ for (const f of folders()) {
   test(f + '：電視畫面有示範', () => { const s = fs.readFileSync(new URL(`../games/${f}/tv.js`, import.meta.url), 'utf8'); assert.match(s, /\bdemo\(/, '要有 demo()，在場上演一遍給大家看'); });
   const cases = [...(g.modes.includes('solo') ? [g.min, 5, 10].map(n => [n + ' 人各自', solo(Math.max(g.min, n))]) : []), ...(g.modes.includes('team') ? [['2 對 2', team(2, 2)], ['3 對 2', team(3, 2)], ['10 對 10', team(10, 10)]] : [])];
   for (const [name, sides] of cases) test(`${f}：${name}，亂按、有人離開也玩得完`, () => {
-    const ids = sides.flatMap(s => s.members), random = seeded(7), m = g.create({ sides: structuredClone(sides), random }); let t = 0, out = new Set();
+    const ids = sides.flatMap(s => s.members), random = seeded(7), mode = sides[0].id === 'red' ? 'team' : 'solo', m = g.create({ sides: structuredClone(sides), random, mode }); let t = 0, out = new Set();
     for (; !m.done; t += 1 / 60) {
       assert.ok(t < g.sec + 3, `超過 ${g.sec} 秒還沒結束`);
       for (const no of ids) if (!out.has(no)) m.bot(no, 1 / 60); if (random() < .3) m.input(ids[Math.floor(random() * ids.length)], JUNK[Math.floor(random() * JUNK.length)]); m.input(999, { k: 'tap', n: 1 });
@@ -29,4 +29,5 @@ for (const f of folders()) {
     const r = m.result(); assert.deepEqual(r.map(x => x.side).sort(), sides.map(s => s.id).sort(), '每一邊都要有成績'); for (const x of r) { assert.ok(Number.isFinite(x.score)); assert.equal(typeof x.text, 'string'); assert.ok(x.text.length <= 16, x.text); }
   });
 }
+for (const f of folders()) { const g = (await import(`../games/${f}/rules.mjs`)).default; if (g.try) test(f + '：試玩，亂按也會自己結束', () => { const m = g.create({ sides: solo(4), random: seeded(3), mode: 'solo', practice: true }); let t = 0; for (; !m.done && t < g.try; t += 1 / 60) { for (const no of [1, 2]) m.bot(no, 1 / 60); m.input(3, { k: 'tap', n: 1, mark: m.phone(3).mark, age: 900 }); m.tick(1 / 60); m.tv(); m.poses?.(); } assert.ok(t > 5, '至少讓大家玩 5 秒'); }); }
 test('手機面板的資料夾有東西', () => assert.ok(PANELS.includes('tap') && PANELS.includes('info')));
