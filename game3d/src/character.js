@@ -9,7 +9,7 @@ import taro from '../assets/skin_taro.webp';
 import matcha from '../assets/skin_matcha.webp';
 import berry from '../assets/skin_berry.webp';
 import rough from '../assets/skin_rough.webp';
-import { SATURATE } from './world.js';
+import { SATURATE } from './baked.js';
 
 export const FLAVORS = { brown: '黑糖', taro: '芋頭', matcha: '抹茶', berry: '草莓' };
 const { sin, cos, PI, abs, min, max, exp, floor, pow } = Math;

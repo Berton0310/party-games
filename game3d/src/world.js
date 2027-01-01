@@ -7,28 +7,12 @@ import lmStage from '../assets/light_stage.webp';
 import lmGiant from '../assets/light_giant.webp';
 import dots from '../assets/pat_dots.webp';
 import chev from '../assets/pat_chev.webp';
+import { bakedLight } from './baked.js';
 
 export const SUN = new THREE.Vector3(-.55, 1, -.5).normalize();
 const SKY = `vec3 sky(vec3 d){ float h=d.y; vec3 c=mix(vec3(1.,.72,.50),vec3(.16,.62,.98),smoothstep(-.03,.17,h)); c=mix(c,vec3(.02,.20,.80),smoothstep(.12,.8,h));
   c=mix(c,vec3(.10,.28,.85),smoothstep(0.,-.3,h)); float s=max(0.,dot(d,normalize(vec3(-.55,1.,-.5)))); return c+vec3(1.,.9,.7)*(pow(s,350.)*3.+pow(s,10.)*.10); }`;
 const ROUGH = { floorA: .5, floorB: .5, start: .45, startB: .45, white: .4, check: .4, coral: .28, cream: .3, base: .45, band: .35, teal: .3, grass: .85, soil: .9, leaf: .7, leaf2: .7, trunk: .8, lantern: .4, gold: .25, rope: .8, bark: .75, bark2: .75, wood: .55, ring: .6, dark: .6, eyew: .18, cheek: .5, stone: .8 };
-
-// 光照圖已含天空光與反射光，所以把環境貼圖的漫射關掉，只留反光
-function bakedLight(m, emis = 0) {
-  m.onBeforeCompile = s => {
-    s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_maps>', THREE.ShaderChunk.lights_fragment_maps
-      .replace('lightMapTexel.rgb * lightMapIntensity', 'lightMapTexel.rgb * lightMapTexel.rgb * 2. * 3.14159 * lightMapIntensity')
-      .replace('iblIrradiance += getIBLIrradiance( geometryNormal );', ''))
-      .replace('#include <aomap_fragment>', SATURATE)
-      .replace('#include <opaque_fragment>', `{ float f = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 4.); outgoingLight += (diffuseColor.rgb * .5 + .06) * f * saturate(normal.y * .6 + .5); }
-      #include <opaque_fragment>`);
-  };
-  m.customProgramCacheKey = () => 'baked';
-}
-
-// 暗部不發灰：讓陰影裡的顏色保持飽和
-export const SATURATE = `#include <aomap_fragment>
-      { float mx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) + .001; reflectedLight.indirectDiffuse *= mix(vec3(1.), diffuseColor.rgb / mx, .45); }`;
 
 export async function buildWorld(scene, renderer, aniso) {
   const tl = new THREE.TextureLoader();
