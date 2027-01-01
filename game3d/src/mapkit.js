@@ -1,0 +1,61 @@
+// 地圖積木：大色塊、圓角厚平台、同色系花紋、圓管欄杆。整張地圖合成一個網格、一個材質
+import * as THREE from 'three'; import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'; import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+const V = (...a) => new THREE.Vector3(...a), C = h => new THREE.Color(h), PI = Math.PI;
+export const PAT = { none: 0, diag: 1, tile: 2, dots: 3, check: 4, plank: 5, chev: 6, band: 7, wave: 8 };
+export function mapMaterial() {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true });
+  m.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 c2, lp, ln; attribute vec3 pt; varying vec3 vC2, vP, vN; varying vec3 vT;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvC2=c2; vP=lp; vN=ln; vT=pt;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vC2, vP, vN; varying vec3 vT; float ss(float d){ float w=fwidth(d); return smoothstep(-w,w,d); } float h2(vec2 p){ return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5); }`).replace('#include <color_fragment>', `#include <color_fragment>
+      { vec3 n=abs(vN); vec2 q=(n.y>.5?vP.xz:n.x>n.z?vP.zy:vP.xy)/vT.y; int k=int(vT.x+.5); float a=0.;
+        if(k==1) a=ss(abs(fract((q.x+q.y)*.5)-.5)-.25); if(k==2){ vec2 f=abs(fract(q)-.5); a=ss(.455-max(f.x,f.y)); } if(k==3){ vec2 g=q; g.x+=.5*mod(floor(g.y),2.); a=ss(.20-length(fract(g)-.5)); }
+        if(k==4) a=step(.5,fract((floor(q.x)+floor(q.y))*.5)); if(k==5){ a=ss(.045-abs(fract(q.y)-.5)+.0); a=max(a,ss(.02-abs(fract(q.x*.23+h2(vec2(floor(q.y+.5),3.)))-.5))); } if(k==6) a=ss(abs(fract(q.x*.5-abs(q.y)*.5)-.5)-.25);
+        if(k==7) a=ss(abs(fract(q.y*.5)-.5)-.25); if(k==8) a=ss(.10-abs(fract(q.y+.16*sin(q.x*3.1))-.5));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vC2,a*step(.5,vT.x)*(1.-vT.z)); }`); };
+  return m;
+}
+export class Kit {
+  constructor() { this.L = []; this.M = new THREE.Matrix4(); this.names = []; }
+  at(x, y, z, ry, fn, s = 1, rx = 0, rz = 0) { const o = this.M; this.M = o.clone().multiply(new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), V(s, s, s))); fn(this); this.M = o; return this; }
+  // o.side：側面顏色；o.p/o.c2/o.s：花紋、第二色、大小；o.all：側面也有花紋；o.fade：往下變深
+  put(g, col, o = {}) {
+    g = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    const P = g.attributes.position, N = g.attributes.normal, n = P.count, c = new Float32Array(n * 3), d = new Float32Array(n * 3), t = new Float32Array(n * 3), a = C(col), b = C(o.side || col), e = C(o.c2 || col), q = new THREE.Color(); g.computeBoundingBox(); const y0 = g.boundingBox.min.y, h = Math.max(.01, g.boundingBox.max.y - y0);
+    for (let i = 0; i < n; i++) { const f = i - i % 3, top = Math.min(N.getY(f), N.getY(f + 1), N.getY(f + 2)) > .6; q.copy(top || !o.side ? a : b); if (!top && o.fade !== 0) q.multiplyScalar(1 - (o.fade ?? .22) * (1 - (P.getY(i) - y0) / h)); q.toArray(c, i * 3); e.toArray(d, i * 3); t.set([(top || o.all) ? PAT[o.p || 'none'] : 0, o.s || 1, 0], i * 3); }
+    g.setAttribute('lp', P.clone()); g.setAttribute('ln', N.clone()); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setAttribute('c2', new THREE.BufferAttribute(d, 3)); g.setAttribute('pt', new THREE.BufferAttribute(t, 3)); g.applyMatrix4(this.M); this.L.push(g); return this;
+  }
+  slab(x, top, z, w, h, d, col, o = {}) { const g = new RoundedBoxGeometry(w, h, d, 2, Math.min(o.r ?? .18, h / 2.01, w / 2.01, d / 2.01)); return this.at(x, top - h / 2, z, o.ry || 0, k => k.put(g, col, o), 1, o.rx || 0, o.rz || 0); }
+  cyl(x, y, z, r0, r1, h, col, o = {}) { const e = o.r ?? Math.min(.12, h / 3, r1 * .6), p = [[0, 0], [r0 - e * .5, 0], [r0, e * .5], [r1, h - e], [r1 - e * .3, h - e * .3], [r1 - e, h], [0, h]].map(q => new THREE.Vector2(Math.max(0, q[0]), q[1])), g = new THREE.LatheGeometry(p, o.n || 28); return this.at(x, y, z, 0, k => k.put(g, col, o), 1, o.rx || 0, o.rz || 0); }
+  ball(x, y, z, r, col, o = {}) { const g = new THREE.SphereGeometry(1, o.n || 18, (o.n || 18) * .65 | 0); const [a, b, c] = Array.isArray(r) ? r : [r, r, r]; g.scale(a, b, c); return this.at(x, y, z, o.ry || 0, k => k.put(g, col, o)); }
+  pipe(a, b, r, col, o = {}) { const A = V(...a), B = V(...b), d = B.clone().sub(A), g = new THREE.CylinderGeometry(r, r, d.length(), o.n || 12, 1); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize())); g.translate(...A.add(B).multiplyScalar(.5).toArray()); return this.put(g, col, { fade: 0, ...o }); }
+  tube(pts, r, col, o = {}) { const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V(...p))), o.seg || 24, r, o.n || 10); return this.put(g, col, { fade: 0, ...o }); }
+  rail(P, col = '#ffc62a', h = .95, cap = '#ffdb5c') { for (let i = 0; i < P.length; i++) { const p = P[i]; this.pipe([p[0], p[1], p[2]], [p[0], p[1] + h + .08, p[2]], .13, col); this.ball(p[0], p[1] + h + .12, p[2], .21, cap, { n: 12, fade: 0 }); if (i) { const q = P[i - 1]; this.pipe([q[0], q[1] + h * .82, q[2]], [p[0], p[1] + h * .82, p[2]], .12, col); } } return this; }
+  flat(shape, x, y, z, rot, s, col) { const g = new THREE.ShapeGeometry(shape, 10); g.rotateX(-PI / 2); g.rotateY(rot); g.scale(s, 1, s); g.translate(x, y + .012, z); return this.put(g, col, { fade: 0 }); }
+  sign(shape, d, col, o = {}) { const g = new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: true, bevelSize: .04, bevelThickness: .04, bevelSegments: 2, curveSegments: 12 }); g.translate(0, 0, -d / 2); return this.put(g, col, { fade: 0, ...o }); }
+  tree(x, y, z, s, leaf, trunk = '#a4623c') { return this.at(x, y, z, x * 3.1, k => { k.cyl(0, -.1, 0, .30, .17, 1.5, trunk, { n: 9, r: .02 }); for (const [a, b, c, r, i] of [[0, 2.25, 0, 1.05, 0], [.75, 1.75, .25, .72, 1], [-.72, 1.8, -.1, .76, 0], [.1, 1.72, -.7, .66, 1], [-.12, 1.66, .68, .62, 1]]) k.ball(a, b, c, [r, r * .84, r], leaf[i], { n: 14, fade: .24 }); }, s); }
+  palm(x, y, z, s, ry = 0) { return this.at(x, y, z, ry, k => { const t = 7; for (let i = 0; i < t; i++) k.cyl(.10 * i * i * .12, i * .42, 0, .22 - i * .012, .27 - i * .012, .44, i % 2 ? '#c98a4b' : '#b87a3e', { n: 9, r: .02 }); const X = .10 * 49 * .12; for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283, g = new THREE.SphereGeometry(1, 10, 6), p = g.attributes.position; for (let j = 0; j < p.count; j++) { const u = p.getX(j) * .5 + .5; p.setXYZ(j, u * 1.9, p.getY(j) * .07 + .45 * Math.sin(u * 2.3) - .95 * u * u, p.getZ(j) * .36 * (1 - u * .35)); } g.computeVertexNormals(); k.at(X, 2.95, 0, a, q => q.put(g, i % 2 ? '#35c04f' : '#4bd75f', { fade: .15 })); } for (const a of [0, 2.1, 4.2]) k.ball(X + .2 * Math.cos(a), 2.85, .2 * Math.sin(a), .16, '#8a5330', { n: 8 }); }, s); }
+  isle(x, y, z, R, top = '#63d65a', rock = ['#b98457', '#a06d45']) { const w = a => 1 + .09 * Math.sin(3 * a + x) + .05 * Math.sin(5 * a + z), L = (p, n) => { const g = new THREE.LatheGeometry(p.map(q => new THREE.Vector2(...q)), n), A = g.attributes.position; for (let i = 0; i < A.count; i++) { const k = w(Math.atan2(A.getZ(i), A.getX(i))); A.setX(i, A.getX(i) * k); A.setZ(i, A.getZ(i) * k); } g.computeVertexNormals(); return g; }; const flat = g => { g = g.toNonIndexed(); g.computeVertexNormals(); return g; };
+    return this.at(x, y, z, 0, k => { k.put(L([[0, -.7], [R, -.7], [R + .12, -.35], [R, -.08], [R - .2, 0], [0, 0]], 40), top, { fade: .1 }); k.put(flat(L([[0, -R * 1.25], [R * .32, -R * 1.02], [R * .62, -R * .62], [R * .9, -.95], [R * .95, -.5]], 13)), rock[0], { fade: .35 }); }); }
+  flag(x, y, z, col, ry = 0, star = '#ffffff') { this.pipe([x, y, z], [x, y + 3, z], .07, '#eef2ff'); this.ball(x, y + 3.05, z, .13, '#ffdb5c', { n: 10 }); return this.at(x, y + 2.4, z, ry, k => { k.slab(.62, .5, 0, 1.15, .95, .07, col, { r: .03, fade: 0 }); k.at(.62, .02, 0, 0, q => q.sign(STAR(.30), .12, star)); }); }
+  build(mat) { const g = mergeGeometries(this.L), m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m; }
+}
+const shape = P => new THREE.Shape(P.map(p => new THREE.Vector2(...p)));
+export const STAR = (r, k = .5) => shape(Array.from({ length: 10 }, (_, i) => { const a = i * PI / 5, q = i % 2 ? r * k : r; return [q * Math.sin(a), q * Math.cos(a)]; }));
+export const ARROW = shape([[0, 1], [.95, .05], [.95, -.75], [0, .2], [-.95, -.75], [-.95, .05]]), DROP = (() => { const s = new THREE.Shape(); s.moveTo(0, 1); s.bezierCurveTo(.25, .55, .72, .1, .72, -.28); s.absarc(0, -.28, .72, 0, -PI, true); s.bezierCurveTo(-.72, .1, -.25, .55, 0, 1); return s; })();
+export const DISC = (r = 1) => { const s = new THREE.Shape(); s.absarc(0, 0, r, 0, PI * 2); return s; }, HEART = (() => { const s = new THREE.Shape(); s.moveTo(0, -.9); s.bezierCurveTo(-1.5, .1, -.85, 1.15, 0, .45); s.bezierCurveTo(.85, 1.15, 1.5, .1, 0, -.9); return s; })();
+export const RR = (w, h, r) => { const s = new THREE.Shape(), x = -w / 2, y = -h / 2; s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s; };
+// 平塗的天空：漸層＋一團團兩色的雲，畫成一張貼圖
+export function paintedSky({ top, mid, low, cloud = ['#ffffff', '#cfeeff'], n = 64, stars = 0, seed = 7 }) {
+  const c = document.createElement('canvas'), W = c.width = 4096, H = c.height = 2048, x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, H); let s = seed; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  g.addColorStop(0, top); g.addColorStop(.42, mid); g.addColorStop(.52, low); g.addColorStop(.72, mid); g.addColorStop(1, top); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < stars; i++) { x.fillStyle = `rgba(255,255,255,${.35 + R() * .6})`; const r = 1.2 + R() * 3.2; x.beginPath(); x.arc(R() * W, R() * H * .95, r, 0, 7); x.fill(); }
+  const A = Array.from({ length: n }, () => { const far = R(); return { x: R() * W, y: H * (.5 + (R() < .32 ? -.05 - R() * .20 : .03 + Math.pow(R(), .8) * .30)), k: 26 + R() * 50, far }; }).sort((a, b) => Math.abs(a.y - H / 2) - Math.abs(b.y - H / 2));
+  for (const a of A) { const m = 6 + R() * 6 | 0, P = Array.from({ length: m }, (_, j) => { const u = (j + .5) / m * 2 - 1; return [u * a.k * 3.1, -Math.sqrt(1 - u * u) * a.k * (.25 + R() * .55), a.k * (.45 + .55 * (1 - u * u)) * (.7 + R() * .4)]; }); for (const ox of [-W, 0, W]) for (const [col, dy, dr] of [[cloud[1], 0, 1.12], [cloud[0], -a.k * .24, .92]]) { x.fillStyle = col; x.beginPath(); for (const [px, py, r] of P) { x.moveTo(a.x + ox + px + r * dr * 1.25, a.y + py + dy); x.ellipse(a.x + ox + px, a.y + py + dy, r * dr * 1.25, r * dr * .62, 0, 0, 7); } x.fill(); } }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.mapping = THREE.EquirectangularReflectionMapping; t.anisotropy = 4; return t;
+}
+export function toonSea(a = '#1fa8f5', b = '#1795e6', line = '#8fe0ff') {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.ShaderMaterial({ uniforms: { a: { value: C(a) }, b: { value: C(b) }, l: { value: C(line) }, h: { value: C('#a5e8ff') } }, vertexShader: 'varying vec3 w; void main(){ vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }', fragmentShader: `varying vec3 w; uniform vec3 a,b,l,h; vec2 r2(vec2 p){ return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5); }
+    float cell(vec2 p){ vec2 i=floor(p),f=fract(p); float x=9.,y=9.; for(int j=-1;j<=1;j++)for(int k=-1;k<=1;k++){ vec2 g=vec2(k,j); float d=length(g+r2(i+g)*.85+.07-f); if(d<x){y=x;x=d;}else if(d<y)y=d; } return y-x; }
+    void main(){ float d=length(w-cameraPosition); vec2 p=w.xz*.30; p+=.16*sin(p.yx*2.3); float e=cell(p); float fw=fwidth(e)+.01; vec3 c=mix(b,a,smoothstep(.10,.34,e)); c=mix(c,l,(1.-smoothstep(.045,.045+fw,e))*.55*smoothstep(95.,25.,d)); c=mix(c,h,smoothstep(60.,260.,d)); gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}` })); m.rotation.x = -PI / 2; return m;
+}
