@@ -43,6 +43,12 @@ export function makeSound() {
     sheep: () => { for (let i = 0; i < 7; i++) tone(i % 2 ? 410 : 470, { at: i * .07, len: .08, type: 'sawtooth', vol: .11 }); },
     cow: () => { tone(170, { to: 125, len: .85, type: 'sawtooth', vol: .2, attack: .12 }); tone(340, { to: 250, len: .8, type: 'triangle', vol: .12, attack: .12 }); },
     hen: () => { [0, .11, .22].forEach(at => tone(760, { at, to: 560, len: .06, type: 'square', vol: .12 })); tone(820, { at: .36, to: 1150, len: .2, type: 'square', vol: .13 }); },
+    chomp: () => { noise({ f: 1500, to: 400, len: .09, vol: .3 }); tone(190, { to: 90, len: .09, type: 'square', vol: .14 }); noise({ at: .1, f: 900, len: .05, vol: .16 }); },
+    burp: () => { for (let i = 0; i < 9; i++) tone(104 - i * 4 + (i % 2) * 22, { at: i * .05, len: .07, type: 'sawtooth', vol: .26 }); noise({ f: 340, to: 180, len: .45, vol: .18 }); },
+    roar: () => { [0, .09, .18, .3, .42].forEach((at, i) => tone(165 - i * 18, { at, to: 62, len: .26, type: 'sawtooth', vol: .24 })); noise({ f: 420, to: 1700, len: .6, q: .7, vol: .26 }); },
+    wail: () => { [0, .55, 1.1].forEach(at => { tone(520, { at, to: 840, len: .22, type: 'triangle', vol: .3 }); tone(840, { at: at + .2, to: 330, len: .34, type: 'triangle', vol: .3 }); }); },
+    crash: () => { noise({ f: 2400, to: 220, len: .5, vol: .4 }); tone(120, { to: 38, len: .45, vol: .6 }); [0, .07, .15].forEach((at, i) => tone(900 - i * 210, { at, len: .06, type: 'square', vol: .12 })); },
+    drum: () => { for (let i = 0; i < 9; i++) noise({ at: i * .045, f: 240, q: .8, len: .05, vol: .12 + i * .025 }); },
     hmm: () => { tone(300, { to: 190, len: .22, type: 'sawtooth', vol: .2 }); noise({ f: 900, to: 400, len: .18, vol: .14 }); },
     grab: () => { arp([76, 81, 85, 88, 93], .05, { vol: .3 }); noise({ f: 7000, len: .35, type: 'highpass', vol: .14 }); },
     angry: () => { [0, .16, .32].forEach((at, i) => tone(150 - i * 18, { at, to: 70, len: .2, type: 'sawtooth', vol: .26 })); noise({ f: 500, to: 2600, len: .5, vol: .2 }); },
@@ -71,8 +77,8 @@ export function makeSound() {
   return {
     wake: S.wake, get on() { return S.on; },
     play(name, n) { FX[name]?.(n); }, names: Object.keys(FX),
-    // 唸一句話，會打斷上一句；唸的時候音樂先小聲。hush：馬上閉嘴
-    say(text) { if (!talk || !voice || !S.on) return; talk.cancel(); const u = new SpeechSynthesisUtterance(text); u.voice = voice; u.lang = voice.lang; u.rate = .95; u.onstart = () => bus?.gain.setTargetAtTime(.28, S.now, .05); u.onend = u.onerror = () => bus?.gain.setTargetAtTime(.9, S.now, .2); talk.speak(u); },
+    // 唸一句話，會打斷上一句；唸的時候音樂先小聲。pitch、rate：聲音高低、快慢，讓怪物有自己的聲音。hush：馬上閉嘴
+    say(text, { pitch = 1, rate = .95 } = {}) { if (!talk || !voice || !S.on) return; talk.cancel(); const u = new SpeechSynthesisUtterance(text); u.voice = voice; u.lang = voice.lang; u.rate = rate; u.pitch = pitch; u.onstart = () => bus?.gain.setTargetAtTime(.28, S.now, .05); u.onend = u.onerror = () => bus?.gain.setTargetAtTime(.9, S.now, .2); talk.speak(u); },
     hush() { talk?.cancel(); },
     rise(k) { tone(note(60 + k * 24), { len: .07, type: 'square', vol: .08 }); },      // 柱子往上長，k 0～1
     roll(sec) { const n = sec * 22 | 0; for (let i = 0; i < n; i++) noise({ at: i / 22, f: 260, q: .8, len: .05, vol: .1 + .22 * i / n }); rollOff = sec; },

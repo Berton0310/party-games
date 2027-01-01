@@ -4,6 +4,7 @@ import { Kit, STAR, mapMaterial, paintedSky, toonSea } from '../../src/mapkit.js
 import { MAPS } from '../../src/maps.js';
 import '../../src/hub.js';
 import '../../src/farm.js';
+import '../../src/den.js';
 import { SCENES } from '../core/scenes.mjs';
 
 export function makeStage(mount) {

@@ -76,7 +76,7 @@ function onView(w, m) {
 }
 function onJoin(w, m) {
   if (typeof m.id !== 'string' || !/^[a-z0-9]{12,40}$/.test(m.id) || (w.pid && w.pid !== m.id)) return;
-  if (!room.join(m.id, m.name, m.face)) return send(w, { t: 'full' });
+  if (!room.join(m.id, m.name, m.face, false, m.kid === true)) return send(w, { t: 'full' });
   const old = phones.get(m.id); w.pid = m.id; w.sent = {}; phones.set(m.id, w); if (old && old !== w) old.close(); sync(); const p = room.players.get(m.id); if (p.no === room.drawer && room.board.points) send(w, { t: 'ink', list: room.board.strokes });      // 畫到一半斷線，回來時接著畫
 }
 function onPhone(w, m) {

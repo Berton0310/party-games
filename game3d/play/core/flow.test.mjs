@@ -95,3 +95,4 @@ test('有畫布的遊戲：由遊戲決定誰拿畫筆，換頁就是白紙，�
   go(f); until(f, 'play'); run(f, .1); assert.equal(r.drawer, 2); assert.equal(f.draw(r.byNo(1), line), null); assert.ok(f.draw(r.byNo(2), line)); assert.equal(inked, 1); assert.equal(r.board.strokes.length, 1); r.remove(ID(3)); run(f, .1); assert.equal(r.drawer, 2); assert.equal(r.board.strokes.length, 1, '有人離開，圖還在');
   f.inst.drawer = 1; f.inst.page = 2; run(f, .1); assert.equal(r.drawer, 1); assert.equal(r.board.strokes.length, 0); f.inst.pen.push(line); run(f, .1); assert.equal(f.inked.length, 1);
 });
+test('遊戲開始時會知道誰勾了小朋友', () => { let got; const base = fake('a'), G = [{ ...base, create: o => { got = o.kids; return base.create(o); } }, fake('b')], r = new Room(), f = new Flow(r, G, () => .5); r.join(ID(1), 'P1', 'boba'); r.join(ID(2), 'P2', 'boba', false, true); go(f); until(f, 'play'); assert.deepEqual(got, [2]); });

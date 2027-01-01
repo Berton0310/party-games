@@ -43,11 +43,11 @@ export default {
   sec: 150,                      // 最久幾秒，超過一定要結束
   demo: 34,                      // 示範演幾秒，40 秒以內，含開頭 1.2 秒的遊戲名稱
   try: 14,                       // 選填。試玩最多幾秒，20 秒以內。沒寫就不試玩
-  create({ sides, random, mode, practice }) { return new Game(...); }
+  create({ sides, random, mode, practice, kids }) { return new Game(...); }
 };
 ```
 
-`sides` 是 `[{ id, members: [玩家編號] }]`。各自玩時一個人就是一邊。`random()` 用法跟 `Math.random()` 一樣，要用傳進來的這個，測試才能重現。`mode` 是 `'solo'` 或 `'team'`。`practice` 是 `true` 代表試玩：只讓大家練一次最基本的操作，玩夠了就把 `done` 變 `true`，不算分。
+`sides` 是 `[{ id, members: [玩家編號] }]`。各自玩時一個人就是一邊。`random()` 用法跟 `Math.random()` 一樣，要用傳進來的這個，測試才能重現。`mode` 是 `'solo'` 或 `'team'`。`practice` 是 `true` 代表試玩：只讓大家練一次最基本的操作，玩夠了就把 `done` 變 `true`，不算分。`kids` 是勾了「小朋友」的玩家編號，可以讓他們簡單一點；要不要用都行，用了也不能在電視上看得出來是誰。
 
 順序是：示範 → 試玩 → 「正式開始」3、2、1 → 玩。第一次玩一定要看完示範；在場的人都玩過這一關，手機才會出現「點滿一圈就跳過」。房主隨時可以按跳過。
 
@@ -76,6 +76,7 @@ export default {
 |---|---|---|
 | `tap` | `{ color, big, mark, feel }`。整個畫面一顆按鈕，`big` 最多兩個字。圖示照字自動配，對照表在 `phone/panels/tap.js`；沒有的用 `icon` 指定 | `{ k: 'tap', n, mark, age }`：點了幾下、當時畫面的 `mark`、看到這個 `mark` 幾毫秒 |
 | `choice` | `{ title, options: [{ icon, label, small, color }], picked, locked }`。題目在電視上時 `title` 留空 | `{ k: 'pick', i }` |
+| `combo` | 選名字。`{ page, options: [[[圖, 字], [圖, 字]], ...], picked }`：一顆按鈕放上下兩組圖和字，三個或四個選項 | `{ k: 'pick', i }` |
 | `walk` | 搖桿和跳，用走路的遊戲才需要 | 伺服器直接移動角色 |
 | `draw` | 畫板。`{ word, icon, page }`：要畫的題目，`page` 換了就換一張白紙。要配合下面的「用畫布」 | 筆畫直接上電視 |
 | `guess` | 打字猜答案，或從四張圖選。`{ page, n, last, ok, can, cards, out, wait }`，寫法看 `games/draw/rules.mjs` | `{ k: 'say', v }`、`{ k: 'cards' }`、`{ k: 'pick', i }` |
@@ -125,7 +126,7 @@ export default { make({ build, root, hud, actors, cam, fx, sound, flow }) {
 | `actors` | `extra('dino')` 臨時演員、`prop(no, 東西)` 身上的道具、`note(no, 3)` 名字上的小字、`at(no)` 位置 |
 | `cam` | `home()` 平常從哪裡看、`near()` 推近一個人、`shot()` 指定位置、`back()` 回去、`shake()` 晃一下 |
 | `fx` | `burst()` 彩帶炸開、`dust()` 灰塵、`confetti()` 從天上掉 |
-| `sound` | `play('caught')`、`music('run')`、`music('')` 停。有些音效可以給數字，例如 `play('count', 3)` 越數越高。名稱看 `tv/sound.js`。`say('一直點，就會往前走')` 用電腦的台灣國語唸，電腦沒有這種語音就不會唸，所以只看畫面也要懂 |
+| `sound` | `play('caught')`、`music('run')`、`music('')` 停。有些音效可以給數字，例如 `play('count', 3)` 越數越高。名稱看 `tv/sound.js`。`say('一直點，就會往前走')` 用電腦的台灣國語唸，電腦沒有這種語音就不會唸，所以只看畫面也要懂。`say(字, { pitch: 1.6, rate: 1.1 })` 可以換聲音高低和快慢 |
 | `hud` | `slam('衝！')` 大字、`cap('一直點', 顏色)` 教學的字幕、`pad('one', 'boba')` 教學用的手機和手指 |
 | `tv/cues.js` | `cues()` 第幾秒做什麼、`path()` 第幾秒走到哪 |
 

@@ -72,7 +72,7 @@ export class Flow {
   deal(practice = false) {
     const all = this.room.all, side = (s, members) => ({ ...s, members: members.map(p => p.no) });
     this.sides = this.mode === 'team' ? TEAMS.map((t, i) => side(t, all.filter(p => p.team === i))).filter(s => s.members.length) : all.map(p => side({ id: 'p' + p.no, name: p.name, color: COLORS[p.color] }, [p]));
-    this.inst = null; this.safe(() => { this.inst = this.meta.create({ sides: this.sides.map(s => ({ id: s.id, members: [...s.members] })), random: this.random, mode: this.mode, practice }); });
+    this.inst = null; this.safe(() => { this.inst = this.meta.create({ sides: this.sides.map(s => ({ id: s.id, members: [...s.members] })), random: this.random, mode: this.mode, practice, kids: all.filter(p => p.kid).map(p => p.no) }); });
   }
   advance() {
     if (this.phase === 'demo' && this.meta.try && !this.fast) { this.deal(true); this.set('try', this.meta.try); }      // 換大家試試看，不算分

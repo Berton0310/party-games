@@ -1,4 +1,4 @@
-// 真的開伺服器、真的連線試一次。整套流程（--full）跑各自、分隊、10 支手機三段，加上測試階段的挑一個玩、你畫我猜、數動物，六段同時跑，大約三分鐘，不用另外裝東西
+// 真的開伺服器、真的連線試一次。整套流程（--full）跑各自、分隊、10 支手機三段，加上測試階段的挑一個玩、你畫我猜、數動物、幫怪物取名字，七段同時跑，大約三分鐘，不用另外裝東西
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import net from 'node:net';
@@ -14,7 +14,7 @@ async function tv(port) { const w = await link(port, '?k=' + K); w.seen = []; w.
 const skip = async (S, w) => { await until('示範', () => S.f.phase === 'demo', 20000); w.say({ t: 'key', k: 'skip' }); };
 // 會自己玩的手機：玩過的關，示範時點滿一圈；綠燈一直點。greedy：連紅燈也點，被抓過一次才學乖
 async function phone(port, n, name, o = {}) {
-  const w = await link(port); w.rt = []; w.panels = new Set(); w.say({ t: 'join', id: 'e2eplayer0000' + n, name, face: 'boba' }); w.said = new Set(); let mark, at = 0;
+  const w = await link(port); w.rt = []; w.panels = new Set(); w.say({ t: 'join', id: 'e2eplayer0000' + n, name, face: 'boba', kid: !!o.kid }); w.said = new Set(); let mark, at = 0;
   w.on('message', d => { const m = JSON.parse(d); if (m.t === 'p') w.rt.push(performance.now() - m.n); if (m.t !== 'you') return; w.you = m; if (m.feel === 'bad') o.greedy = false; w.said.add(JSON.stringify(m)); w.panels.add(m.panel); if (m.mark !== mark) { mark = m.mark; at = performance.now(); } if (m.panel === 'ready' && !m.ready && !o.lazy) w.say({ t: 'ready' }); });
   w.timer = setInterval(() => { if (w.readyState !== 1) return clearInterval(w.timer); if (w.you?.panel === 'tap' && (o.greedy || ['點！', '衝！', '轉！', '加油'].includes(w.you.big))) w.say({ t: 'g', m: { k: 'tap', n: 1, mark, age: performance.now() - at } }); }, 130); return w;
 }
@@ -80,6 +80,17 @@ async function picture(port) {
   }
   ok(T + '兩個人都畫過', turns.size === 2); ok(T + '公布前電視和猜的人都看不到答案', !seenAnswer); await until('畫展', () => S.f.view?.step === 'wall', 30000); ok(T + '玩完有畫展，然後回來挑遊戲', await until('回來挑', () => S.f.phase === 'pick', 30000)); ok(T + '伺服器沒有出錯', sv.exitCode === null && !sv.err, sv.err.slice(0, 300)); sv.kill();
 }
+// 幫怪物取名字：兩支手機玩完一整場，大人全對、勾了小朋友的那支故意選錯。看選項、分數、換頭對不對，答案有沒有先跑到電視
+async function monsters(port) {
+  const sv = await boot(port), S = await tv(port), T = '[怪物] ', L = [await phone(port, 1, '爸爸'), await phone(port, 2, '小安', { kid: true })]; await until('加入', () => L.every(w => w.you)); const key = k => L[0].say({ t: 'key', k }), act = (w, m) => w.say({ t: 'g', m }); key('ok'); await until('挑遊戲', () => S.f.phase === 'pick'); choose(S, L[0], 'monster'); await until('選玩法', () => S.f.phase === 'mode'); key('left'); key('ok'); await until('示範', () => S.f.phase === 'demo' && S.f.game === 'monster'); key('skip');
+  const met = new Map(), step = (r, s) => until(`第 ${r} 段 ${s}`, () => S.f.view?.step === s && S.f.view.round === r, 30000), same = (o, n) => o[0][1] === n[0] && o[1][1] === n[1]; let leak = false, good = true, few = true, mixed = 0, asked = 0;
+  for (const [i, kind] of ['new', 'new', 'ask', 'new', 'ask', 'new', 'ask', 'new', 'ask', 'mix', 'mix2'].entries()) {
+    const r = i + 1; if (kind === 'new') { if (!await step(r, 'pick')) break; await until('詞發到手機', () => L.every(w => w.you.panel === 'choice')); const gave = L.map((w, n) => w.you.options[n].label); L.forEach((w, n) => act(w, { k: 'pick', i: n })); await step(r, 'name'); const v = S.f.view; good &&= v.name.every(x => gave.includes(x)); met.set(v.id, v.name); continue; }
+    if (!await step(r, 'ask')) break; await until('名字發到手機', () => L.every(w => w.you.panel === 'combo' && w.you.page === r)); const v = S.f.view, name = [met.get(v.id)[0], met.get(v.body)[1]], O = L.map(w => w.you.options); asked++; mixed += v.id !== v.body; leak ||= 'name' in v || 'said' in v || 'kid' in S.r.list[1]; few &&= O[0].length === 4 && O[1].length === 3 && O.every(o => o.filter(x => same(x, name)).length === 1);
+    act(L[0], { k: 'pick', i: O[0].findIndex(o => same(o, name)) }); act(L[1], { k: 'pick', i: O[1].findIndex(o => !same(o, name)) }); if (!await step(r, 'result')) break; const g = no => S.f.view.gain.find(x => x[0] === no)[1], x = kind === 'mix2' ? 2 : 1; good &&= S.f.view.name.join() === name.join() && g(1) === 10 * x && [0, 3 * x].includes(g(2));
+  }
+  ok(T + '名字用的是大家挑的詞，全對 10 分，最後一題兩倍', good && asked === 6, `問了 ${asked} 題`); ok(T + '大人四個選項、小朋友三個，答案都剛好一個', few); ok(T + '最後兩題是頭身對調', mixed === 2); ok(T + '公布前電視沒有答案，也看不出誰是小朋友', !leak); ok(T + '玩完有總結，然後回來挑遊戲', await until('總結', () => S.f.view?.step === 'end', 9000) && await until('回來挑', () => S.f.phase === 'pick', 30000)); ok(T + '伺服器沒有出錯', sv.exitCode === null && !sv.err, sv.err.slice(0, 300)); sv.kill();
+}
 // 10 支手機同時操作，量伺服器跟不跟得上
 async function crowd(port) {
   const sv = await boot(port, '--full'), S = await tv(port), L = await Promise.all(Array.from({ length: 10 }, (_, i) => phone(port, 100 + i, 'L' + i, { greedy: true }))); await until('10 人加入', () => S.r.list.length === 10);
@@ -89,4 +100,4 @@ async function crowd(port) {
   const el = (performance.now() - t0) / 1000, gap = S.snaps.slice(1).map((v, i) => v - S.snaps[i]).sort((x, y) => x - y), rt = L.flatMap(w => w.rt).sort((x, y) => x - y); ok('10 支手機一起玩，每秒更新約 60 次', S.snaps.length / el > 55, `${(S.snaps.length / el).toFixed(1)} 次/秒，間隔 95% ${gap[gap.length * .95 | 0].toFixed(1)} 毫秒，來回 95% ${rt[rt.length * .95 | 0].toFixed(1)} 毫秒`);
   for (const w of L) clearInterval(w.timer); ok('10 支手機時伺服器沒有出錯', sv.exitCode === null && !sv.err, sv.err.slice(0, 300)); sv.kill();
 }
-await Promise.all([whole(8123, 'solo'), whole(8124, 'team'), crowd(8125), single(8126), picture(8127), animals(8128)]); console.log(fails.length ? '失敗：' + fails.join('、') : '全部通過'); process.exit(fails.length ? 1 : 0);
+await Promise.all([whole(8123, 'solo'), whole(8124, 'team'), crowd(8125), single(8126), picture(8127), animals(8128), monsters(8129)]); console.log(fails.length ? '失敗：' + fails.join('、') : '全部通過'); process.exit(fails.length ? 1 : 0);

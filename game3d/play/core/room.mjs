@@ -16,12 +16,12 @@ export class Room {
   get leader() { return this.all.find(p => !p.bot && !p.off)?.no || 0; }
 
   // ---- 進出 ----
-  // 同一支手機斷線回來（id 一樣）就接回原本的角色
-  join(id, name, face, bot = false) {
+  // 同一支手機斷線回來（id 一樣）就接回原本的角色。kid：勾了「小朋友」，只給遊戲的規則用，不送到電視
+  join(id, name, face, bot = false, kid = false) {
     let p = this.players.get(id); if (!p && this.players.size >= MAX) return null;
     if (!p) { p = { no: this.next++, bot, ix: 0, iz: 0, ry: 0, hop: 0, ms: 0, team: this.smaller(), color: this.rarest(COLORS.map((_, i) => i), 'color') }; this.players.set(id, p); this.place(p); }
     p.name = [...String(name ?? '').replace(HIDDEN, '').trim()].slice(0, 6).join('') || '玩家' + p.no;
-    p.face = FACES.includes(face) ? face : p.face || this.rarest(FACES, 'face', p.no * 5); p.off = 0; if (this.sc.draw) this.pick(); this.rev++; return p;
+    p.face = FACES.includes(face) ? face : p.face || this.rarest(FACES, 'face', p.no * 5); p.kid = kid; p.off = 0; if (this.sc.draw) this.pick(); this.rev++; return p;
   }
   // 大家盡量不要撞角色、撞顏色：挑最少人用的
   rarest(list, key, from = 0) { const n = v => this.all.filter(p => p[key] === v).length, L = list.map((_, i) => list[(i + from) % list.length]); return L.reduce((a, b) => (n(b) < n(a) ? b : a)); }
