@@ -329,7 +329,7 @@ def cheer():      # 啦啦隊女孩：彩球、大蝴蝶結
     o.add(skirt(.34, .58, 0, .205, .60, 18), T, ws, 1100, .013, .12); o.add(skirt(.318, .58, -.012, .205, .60, 18), W, ws, 420); o.belt(.585, .026, Y, .020)
     return o.on(.014, U(seg((-.15, .90), (0, .74), .026), seg((.15, .90), (0, .74), .026)), T, tris=200).on(.020, star(0, .865, .055), Y, sp=.007)
 def opera():      # 歌仔戲小生：兩根超長翎子
-    as_girl(); M, G, C = '#b3164f', '#ffc53a', '#fff6e2'; o = P().body('#ffe2c8', M, C, '#2d2338', .80, .42, hand='#ffe2c8', sole_=W, lash=1, eye='#1d1726', brow='#1d1726', mean=.018, hi=.20, flare=.03, mouth='#e0203a')
+    as_girl(); M, G, C = '#b3164f', '#ffc53a', '#fff6e2'; o = P().body('#ffe2c8', M, M, '#2d2338', .80, .42, hand='#ffe2c8', sole_=W, lash=1, eye='#1d1726', brow='#1d1726', mean=.018, hi=.20, flare=.03, mouth='#e0203a')
     for s in (1, -1): o.add(decal(HEAD, .005, circ(s*.155, 1.315, .088, .100)), '#ff8fa8', HD, 150, .009, 0)
     o.hair('#1d1726', [(-180, 1.14), (-100, 1.14), (-76, 1.16), (-68, 1.44), (0, 1.54), (68, 1.44), (76, 1.16), (100, 1.14)], .035)
     hp = [(-180, 1.38), (-90, 1.42), (-60, 1.52), (0, 1.56), (60, 1.52), (90, 1.42)]; o.add(I(O(BIG, .075), hem(hp)), M, HD, 900); o.add(I(O(BIG, .095), hem(hp), lambda p: -hem([(a, y+.07) for a, y in hp])(p)), G, HD, 520, .012).k(2)
@@ -338,7 +338,7 @@ def opera():      # 歌仔戲小生：兩根超長翎子
     o.pos['straw'] = (0, 1.84, -.10)
     for s in (1, -1): f = lambda t, s=s: (s*(.20+.42*sin(t*1.7)), 1.80+.86*sin(t*2.35), -.06-.86*t**1.25); KP = [A(f(i/40)) for i in range(41)]; o.add(curve(f, lambda t: .036-.018*t, 16, .01), lambda v, KP=KP: np.where(((np.argmin(np.stack([L2(v-k) for k in KP]), 0)/40*9) % 1 > .5)[:, None], lin('#7a3b1e'), lin('#ffe3a0')), TP, 420, .010, 0)
     o.add(skirt(.12, .60, 0, .205, .18, 7), M, ws, 1000, .015, .12); o.add(I(O(skirt(.12, .60, 0, .205, .18, 7), .012), below(.165), above(.11)), G, ws, 420, .012).k(2); o.belt(.585, .036, G, .024); o.k(2); o.on(.045, circ(0, .585, .046), '#35c98f', TO, tris=90).k(1)
-    for s, c in sides: a, b = on(s, .74)[0], on(s, 1)[0]+A([s*.05, -.17, .02]); w_ = cone(a, b, .085, .175); o.add(D(I(w_, half(b-a, b)), cone(b, b+(b-a)*.1, .125)), C, one('fore'+c), 420, .013); o.add(I(O(w_, .008), half(b-a, b), half(a-b, b+(a-b)*.16)), M, one('fore'+c), 200, .012)
+    for s, c in sides: a, b = on(s, .74)[0], on(s, 1)[0]+A([s*.05, -.17, .02]); w_, in_ = cone(a, b, .085, .175), cone(a+(b-a)*.62, b+(b-a)*.15, .085, .160); o.add(D(I(w_, half(b-a, b)), in_), C, one('fore'+c), 520, .012); o.add(D(I(O(w_, .010), half(b-a, b+(b-a)*.03), half(a-b, b+(a-b)*.16)), O(in_, .007)), M, one('fore'+c), 320, .010)
     o.on(.016, U(seg((-.13, .99), (.06, .74), .028), seg((.13, .99), (-.01, .84), .028)), C, tris=200); return o.on(.014, flower(.095, .74, .05), G, tris=110, sp=.008)
 def mask():       # 敷面膜姊姊：毛巾塔、小黃瓜
     as_girl(); PC, GR, TW = '#ff9f78', '#9fe6b4', '#fffdf8'; o = P().body('#ffd6a8', PC, PC, PC, .84, .42, cuff=(.72, .034, TW), sole_=TW, lash=1, hi=.165, flare=.035, cut_=.20, mouth=None)
