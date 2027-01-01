@@ -8,7 +8,7 @@ import { KINDS, HALF, PACE, each } from './rules.mjs';
 import { MODELS, TALL } from './animals.js';
 const GOOD = '#25b36b', GOLD = '#ffc62a', HOP = 2.6, { sin, cos, abs, PI, min, max, floor } = Math;
 
-export default { make({ build, root, hud, actors, cam, fx, sound, flow }) {
+export default { make({ build, root, hud, actors, cam, fx, sound }) {
   const goal = el('div', 'goal'), cnt = el('div', 'cnt'), nums = new Map(), proto = {}, told = new Set(); goal.hidden = cnt.hidden = true; root.append(goal, cnt); cam.home([0, 8.4, 27.4], [0, 4.9, 0]);
   let step = '', clock = 0, herd = [], row = [], dino = null, late = [], now = null, shown = 0, beat = 0, big = null;
   const after = (sec, f) => late.push([performance.now() / 1000 + sec, f]);
@@ -36,7 +36,7 @@ export default { make({ build, root, hud, actors, cam, fx, sound, flow }) {
   const want = (kind, double) => { const k = KINDS[kind]; goal.className = 'goal' + (double ? ' two' : ''); goal.replaceChildren(el('span', '', '數'), el('i', '', k.icon), el('b', '', k.w), ...(double ? [el('small', '', '兩倍分')] : [])); goal.hidden = false; };
   const pose = (kind, at = 0) => { big = beast(kind, 1.9); big.userData.at = at; cam.shot([0, 6.4, 13.5], [0, 4, -1.6], 5); sound.play(kind); };
 
-  function enter(v, f) {
+  function enter(v) {
     const k = KINDS[v.kind]; if (v.step !== 'ask') { if (big) cam.back(5); big?.removeFromParent(); big = null; }
     if (v.step === 'ask') { wipe(); sound.music(''); want(v.kind, v.double); pose(v.kind); hud.slam('數' + k.w + '！', { color: GOLD, hold: 2, cls: 'low' }); sound.play('title'); sound.say(v.double ? `最後一題，兩倍分！數有幾隻${k.w}` : `數有幾隻${k.w}`); }
     else if (v.step === 'run') { if (goal.hidden) want(v.kind, v.double); cam.back(5); sound.music('run'); sound.play('go'); gallop(v.herd.map(h => [...h, v.v * PACE[h[2]]])); if (v.herd.some(h => h[4])) once('ride', '坐在別人背上的也要算'); }
@@ -44,7 +44,7 @@ export default { make({ build, root, hud, actors, cam, fx, sound, flow }) {
     else if (v.step === 'show') { sound.music(''); hide(); goal.classList.remove('side'); v.nums.forEach(([no, n, star], i) => after(i * .09, () => { badge(no, n, star ? 'star' : ''); sound.play('pop'); })); }
     else if (v.step === 'count') { goal.hidden = true; for (const [no, n, star] of v.nums) badge(no, n, star ? 'star' : ''); lineup(v.kind, v.n); shown = 0; }
     else if (v.step === 'result') result(v);
-    else if (v.step === 'end') end(v, f);
+    else if (v.step === 'end') end(v);
   }
   function result(v) {
     if (!row.length) lineup(v.kind, v.n); settle(); cnt.replaceChildren(el('b', '', v.n)); cnt.hidden = false; cnt.classList.add('end'); sound.play('bell'); sound.play(v.kind); goal.hidden = true;
@@ -53,9 +53,9 @@ export default { make({ build, root, hud, actors, cam, fx, sound, flow }) {
     after(1.1, () => { for (const [no, n, why] of v.gain) actors.note(no, n ? '+' + n + (why.includes('streak') ? ' 連對' : '') : '0'); if (right.length) sound.play('ding'); if (v.gain.some(g => g[2].includes('streak'))) once('streak', '連續答對，分數會更多'); });
     const only = v.gain.find(g => g[2].includes('only')); if (only) after(1.3, () => { const p = actors.at(only[0]); if (p) cam.near({ x: p.x, y: 0, z: 5 }, 10, 3.4); hud.slam('獨家答對！', { color: GOLD, hold: 1.8, cls: 'low' }); sound.play('fanfare'); });
   }
-  function end(v, f) {
+  function end(v) {
     clearNums(); cnt.hidden = goal.hidden = true; cnt.classList.remove('end'); cam.back(5); settle(); for (const [no, n] of v.total) actors.note(no, n + ' 分');
-    const S = (f?.sides || flow?.()?.sides || []).filter(s => v.win.includes(s.id)), team = f?.mode === 'team', who = S.length === 1 ? (team ? (S[0].id === 'red' ? '紅隊' : '藍隊') : actors.name(S[0].members[0])) + ' 贏了！' : '平手！'; hud.slam(who, { color: GOLD, hold: 3.6, cls: 'top' }); sound.play('fanfare'); sound.play('cheer'); fx.confetti(80);
+    hud.slam('總分', { color: GOLD, hold: 2.2, cls: 'top' }); sound.play('bell'); sound.say('來看總分');      // 誰贏了由共用的畫面演
   }
 
   // ---- 示範：珍奶人數對，恐龍連羊也點了 ----
@@ -81,8 +81,8 @@ export default { make({ build, root, hud, actors, cam, fx, sound, flow }) {
     demo(t, dt) { if (!A) start(); clock = t; cue(t); if (run >= 0) ride(t - run); parade(t); A.pose(-5, 0, 5, A.ry, A.act); B.pose(-1.8, 0, 5, B.ry, B.act); },
     demoEnd() { if (A) { for (const x of [A, B, pa, pb]) x.remove(); A = B = pa = pb = null; } hud.hush(); sound.music(''); wipe(); },
     reset() { wipe(); cnt.classList.remove('end'); sound.music(''); },
-    update(v, f) {
-      const key = v.step + v.round; now = v; if (key !== step) { clock = v.t; if (v.step === 'ask' || v.step === 'count') cnt.classList.remove('end'); enter(v, f); step = key; } else if (abs(clock - v.t) > .35) clock = v.t;
+    update(v) {
+      const key = v.step + v.round; now = v; if (key !== step) { clock = v.t; if (v.step === 'ask' || v.step === 'count') cnt.classList.remove('end'); enter(v); step = key; } else if (abs(clock - v.t) > .35) clock = v.t;
       if (v.step === 'fix') for (const no of v.ready) if (!nums.has(no)) badge(no, '✓', 'lock');
     },
     event(e) { if (e.k === 'lock') sound.play('ok'); else if (e.k === 'star') { const p = actors.at(e.no); sound.play('boost'); if (p) fx.burst({ x: p.x, y: 3, z: 5 }, { n: 24, colors: ['#ffc62a', '#ffe07a', '#ffffff'], up: 9 }); once('star', '有人按加倍了'); } },

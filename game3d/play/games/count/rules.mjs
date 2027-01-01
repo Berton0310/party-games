@@ -1,6 +1,6 @@
 // 數動物的規則：動物跑過去，只數指定的那一種。跑完公布答案，看誰對誰錯
 export const KINDS = { pig: { w: '豬', icon: '🐷' }, sheep: { w: '羊', icon: '🐑' }, cow: { w: '牛', icon: '🐮' }, hen: { w: '雞', icon: '🐔' } };
-export const TIME = { ask: 3.4, fix: 7, show: 1.8, result: 4, end: 5 };      // 秒。ask：說要數哪一種；fix：跑完還能改；show：大家的答案亮出來
+export const TIME = { ask: 3.4, fix: 7, show: 1.8, result: 4, end: 3.4 };      // 秒。ask：說要數哪一種；fix：跑完還能改；show：大家的答案亮出來
 export const POINTS = [10, 5, 2], STREAK = 3, ONLY = 5;      // 全對、差 1 隻、差 2 隻；連續答對每題多 3；只有一個人答對多 5
 export const TRY = 20, MAX = 99;
 export const HALF = 21, PACE = [.92, 1, 1.1];      // 從畫面外 21 格跑到另一邊畫面外 21 格。三條跑道快慢不同，後面的才不會一路被前面的擋住

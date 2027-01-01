@@ -1,20 +1,22 @@
-// 真的開伺服器、真的連線試一次。整套流程（--full）跑各自、分隊、10 支手機三段，加上測試階段的挑一個玩、你畫我猜、數動物，六段同時跑，大約一分鐘，不用另外裝東西
+// 真的開伺服器、真的連線試一次。整套流程（--full）跑各自、分隊、10 支手機三段，加上測試階段的挑一個玩、你畫我猜、數動物，六段同時跑，大約三分鐘，不用另外裝東西
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import net from 'node:net';
 import WebSocket from 'ws';
 const K = 'testkey', sleep = t => new Promise(r => setTimeout(r, t)), fails = [], ok = (n, v, x = '') => { console.log(v ? '✓' : '✗', n, x); if (!v) fails.push(n); };
 const TEACH = 80000;      // 開始玩之前最久：選邊站 10、示範 40、試玩 20、倒數 5 秒
-const until = async (what, f, ms = 120000) => { for (const t = Date.now(); Date.now() - t < ms; await sleep(30)) if (f()) return true; ok('等到「' + what + '」', false); return false; };
+const until = async (what, f, ms = 200000) => { for (const t = Date.now(); Date.now() - t < ms; await sleep(30)) if (f()) return true; ok('等到「' + what + '」', false); return false; };
 
 async function boot(port, ...more) { const p = spawn('node', [fileURLToPath(new URL('server.mjs', import.meta.url)), '--port', port, '--key', K, '--no-open', ...more], { stdio: ['ignore', 'pipe', 'pipe'] }); p.err = ''; p.stderr.on('data', d => { p.err += d; }); for (let i = 0; i < 100; i++) { try { await fetch(`http://localhost:${port}/`); return p; } catch { await sleep(100); } } throw new Error('伺服器沒有起來 ' + p.err); }
 const link = (port, q = '') => new Promise((done, no) => { const w = new WebSocket(`ws://localhost:${port}/ws${q}`); w.say = o => w.send(JSON.stringify(o)); w.on('error', no); w.on('open', () => done(w)); });
 async function tv(port) { const w = await link(port, '?k=' + K); w.seen = []; w.events = []; w.snaps = []; w.on('message', d => { const m = JSON.parse(d); if (m.t === 'f') { w.f = m; if (w.seen.at(-1) !== m.phase) w.seen.push(m.phase); } else if (m.t === 'r') w.r = m; else if (m.t === 's') { w.p = m.p; w.snaps.push(performance.now()); } else if (m.t === 'e') w.events.push(...m.list); }); return w; }
-// 會自己玩的手機：示範時點滿一圈，綠燈一直點。greedy：連紅燈也點，被抓過一次才學乖
+// 教學只有「各自」那一段整個看完，其他段房主按跳過，省時間
+const skip = async (S, w) => { await until('示範', () => S.f.phase === 'demo', 20000); w.say({ t: 'key', k: 'skip' }); };
+// 會自己玩的手機：玩過的關，示範時點滿一圈；綠燈一直點。greedy：連紅燈也點，被抓過一次才學乖
 async function phone(port, n, name, o = {}) {
   const w = await link(port); w.rt = []; w.panels = new Set(); w.say({ t: 'join', id: 'e2eplayer0000' + n, name, face: 'boba' }); w.said = new Set(); let mark, at = 0;
   w.on('message', d => { const m = JSON.parse(d); if (m.t === 'p') w.rt.push(performance.now() - m.n); if (m.t !== 'you') return; w.you = m; if (m.feel === 'bad') o.greedy = false; w.said.add(JSON.stringify(m)); w.panels.add(m.panel); if (m.mark !== mark) { mark = m.mark; at = performance.now(); } if (m.panel === 'ready' && !m.ready && !o.lazy) w.say({ t: 'ready' }); });
-  w.timer = setInterval(() => { if (w.readyState !== 1) return clearInterval(w.timer); if (w.you?.panel === 'tap' && (o.greedy || w.you.big === '點！')) w.say({ t: 'g', m: { k: 'tap', n: 1, mark, age: performance.now() - at } }); }, 130); return w;
+  w.timer = setInterval(() => { if (w.readyState !== 1) return clearInterval(w.timer); if (w.you?.panel === 'tap' && (o.greedy || ['點！', '衝！', '轉！', '加油'].includes(w.you.big))) w.say({ t: 'g', m: { k: 'tap', n: 1, mark, age: performance.now() - at } }); }, 130); return w;
 }
 
 async function whole(port, mode) {
@@ -34,11 +36,12 @@ async function whole(port, mode) {
   if (mode === 'team') {
     await until('選邊站', () => S.f.phase === 'sides'); const team = () => S.r.list.find(p => p.no === 2).team, was = team(), x = () => S.p.find(q => q[0] === 2)[1], go = setInterval(() => { b.say({ t: 'i', x: was ? -1 : 1, y: 0 }); b.say({ t: 'b' }); }, 60); await until('走到另一邊', () => team() !== was, 8000); clearInterval(go); b.say({ t: 'i', x: 0, y: 0 }); ok(T + '走到另一邊就換隊，手機也跟著變色', x() !== undefined && await until('變色', () => b.you.color === (was ? '#ff4d6a' : '#2f8cff'), 2000));
   }
+  if (mode === 'team') await skip(S, a); else { await until('試玩', () => S.f.phase === 'try', TEACH); ok(T + '第一次玩不能跳過示範', !a.panels.has('ready') && !b.panels.has('ready')); await until('試玩的按鈕', () => a.you.panel === 'tap', 2000); ok(T + '試玩時手機可以按', true); }
   if (!await until('開始玩', () => S.f.phase === 'play', TEACH)) return sv.kill();
   await sleep(2500); b.close(); await until('斷線', () => S.r.list.find(p => p.no === 2).off); const c = await phone(port, 2, '<b>阿凱', { greedy: true }); await until('連回來', () => c.you); ok(T + '斷線連回來是同一個人，接著玩', !S.r.list.find(p => p.no === 2).off && c.you.panel === 'tap' && S.r.list.length === 4);
   const d = await phone(port, 3, '晚到'); await until('晚到的人', () => d.you); ok(T + '中途加入的人先看電視', d.you.panel === 'info'); await until('有人被抓', () => S.events.some(e => e.k === 'caught')); await until('頒獎開始', () => S.f.phase === 'final'); ok(T + '還沒公布的名次不會先送出去', S.f.shown === 1 || !S.f.rows.some(r => r.place === 1));
   ok(T + '紅燈亂點的人被抓過', S.events.some(e => e.k === 'caught' && e.no === 2)); 
-  await until('頒獎', () => S.f.phase === 'final' && S.f.shown === 1); ok(T + '自己從大廳跑到頒獎', S.seen.join() === `lobby,mode,pick,${mode === 'team' ? 'sides,' : ''}demo,count,play,final`, S.seen.join(' → ')); ok(T + '每一邊都有成績', S.f.rows.length === (mode === 'team' ? 2 : 5) && S.f.rows.filter(r => r.total > 0).length >= (mode === 'team' ? 2 : 4), S.f.rows.map(r => `${r.place}.${r.name} ${r.total}`).join('｜'));
+  await until('頒獎', () => S.f.phase === 'final' && S.f.shown === 1); ok(T + '自己從大廳跑到頒獎', S.seen.join() === (mode === 'team' ? 'lobby,mode,pick,sides,demo,count,play,win,final' : 'lobby,mode,pick,demo,try,count,play,win,final'), S.seen.join(' → ')); ok(T + '每一邊都有成績', S.f.rows.length === (mode === 'team' ? 2 : 5) && S.f.rows.filter(r => r.total > 0).length >= (mode === 'team' ? 2 : 4), S.f.rows.map(r => `${r.place}.${r.name} ${r.total}`).join('｜'));
   ok(T + '手機只收到按鈕，沒有名次和分數', [...a.said, ...c.said].every(s => !/"(rows|total|gain|place|name|view)"/.test(s))); await until('再玩', () => a.you.again, 3000); ok(T + '房主可以按再玩', a.you.again && !c.you.again); a.say({ t: 'key', k: 'ok' }); await until('回大廳', () => S.f.phase === 'lobby'); ok(T + '可以再玩一次', S.r.scene === 'lobby');
   ok(T + '伺服器沒有出錯', sv.exitCode === null && !sv.err, sv.err.slice(0, 300)); sv.kill();
 }
@@ -48,8 +51,9 @@ function choose(S, w, id) { const key = k => w.say({ t: 'key', k }); for (const 
 async function single(port) {
   const sv = await boot(port), T = '[挑一個] ', S = await tv(port), a = await phone(port, 1, '小安'); await until('加入', () => a.you); a.say({ t: 'key', k: 'ok' });
   await until('挑遊戲', () => S.f.phase === 'pick' && a.you.panel === 'pad'); ok(T + '一進去就看到所有遊戲', S.f.one && S.f.cards.length > 0 && S.f.cards.every(c => c.name)); choose(S, a, 'doll');
-  await until('玩', () => S.f.phase === 'play'); a.say({ t: 'key', k: 'home' }); await until('離開後回來挑', () => S.f.phase === 'pick', 3000); ok(T + '玩到一半可以離開，回來挑別的', S.r.scene === 'lobby');
-  a.say({ t: 'key', k: 'ok' }); await until('再玩一次', () => S.f.phase === 'play'); await until('玩完回來挑', () => S.f.phase === 'pick'); ok(T + '玩完回來挑遊戲，不長柱子、不頒獎', !S.seen.includes('result') && !S.seen.includes('final'), S.seen.join(' → '));
+  await skip(S, a); await until('玩', () => S.f.phase === 'play'); a.say({ t: 'key', k: 'home' }); await until('離開後回來挑', () => S.f.phase === 'pick', 3000); ok(T + '玩到一半可以離開，回來挑別的', S.r.scene === 'lobby');
+  a.say({ t: 'key', k: 'ok' }); await skip(S, a); await until('再玩一次', () => S.f.phase === 'play'); await until('誰贏了', () => S.f.phase === 'win'); ok(T + '玩完先看誰贏', S.f.won.length === 1 && S.f.won[0].name === '小安'); await until('玩完回來挑', () => S.f.phase === 'pick'); ok(T + '玩完回來挑遊戲，不長柱子、不頒獎', !S.seen.includes('result') && !S.seen.includes('final'), S.seen.join(' → '));
+  S.seen.length = 0; a.say({ t: 'key', k: 'ok' }); await until('玩過的人跳過教學', () => S.f.phase === 'play', 15000); ok(T + '玩過一次就能點滿一圈，跳過示範和試玩', a.panels.has('ready') && !S.seen.includes('try'), S.seen.join(' → '));
   clearInterval(a.timer); ok(T + '伺服器沒有出錯', sv.exitCode === null && !sv.err, sv.err.slice(0, 300)); sv.kill();
 }
 // 在選關卡的畫面只留一個遊戲
@@ -80,7 +84,7 @@ async function picture(port) {
 async function crowd(port) {
   const sv = await boot(port, '--full'), S = await tv(port), L = await Promise.all(Array.from({ length: 10 }, (_, i) => phone(port, 100 + i, 'L' + i, { greedy: true }))); await until('10 人加入', () => S.r.list.length === 10);
   ok('第 11 個人進不來', await new Promise(async r => { const w = await link(port); w.on('message', m => JSON.parse(m).t === 'full' && r(true)); w.say({ t: 'join', id: 'e2eplayer0000999', name: 'x' }); setTimeout(() => r(false), 1500); }));
-  const boss = L.find(w => w.you.leader); for (const k of ['ok', 'left', 'ok']) boss.say({ t: 'key', k }); await sleep(150); await only(S, boss, 'doll'); await until('10 人開始玩', () => S.f.phase === 'play', TEACH);
+  const boss = L.find(w => w.you.leader); for (const k of ['ok', 'left', 'ok']) boss.say({ t: 'key', k }); await sleep(150); await only(S, boss, 'doll'); await skip(S, boss); await until('10 人開始玩', () => S.f.phase === 'play', TEACH);
   S.snaps.length = 0; const t0 = performance.now(); for (const w of L) w.rt.length = 0; for (let i = 0; i < 50; i++) { for (const w of L) w.say({ t: 'p', n: performance.now(), r: 5 }); await sleep(100); }
   const el = (performance.now() - t0) / 1000, gap = S.snaps.slice(1).map((v, i) => v - S.snaps[i]).sort((x, y) => x - y), rt = L.flatMap(w => w.rt).sort((x, y) => x - y); ok('10 支手機一起玩，每秒更新約 60 次', S.snaps.length / el > 55, `${(S.snaps.length / el).toFixed(1)} 次/秒，間隔 95% ${gap[gap.length * .95 | 0].toFixed(1)} 毫秒，來回 95% ${rt[rt.length * .95 | 0].toFixed(1)} 毫秒`);
   for (const w of L) clearInterval(w.timer); ok('10 支手機時伺服器沒有出錯', sv.exitCode === null && !sv.err, sv.err.slice(0, 300)); sv.kill();

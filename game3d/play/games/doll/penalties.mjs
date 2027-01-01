@@ -1,6 +1,37 @@
 // 木頭人的懲罰清單：每種懲罰獨立一個物件，增減懲罰只改這裡
 
-const round2 = v => Math.round(v * 100) / 100;
+const EPS = 1e-6;
+const round2 = v => Math.round(v * 100) / 100 || 0;
+
+// 往遠離目前目標的方向滑：去程往起點，回程往木頭人（不滑掉糖果）
+function slideTo(p, ctx, ratio) {
+  const delta = ctx.dist * ratio;
+  return p.back
+    ? Math.min(ctx.candyX, p.x + delta)
+    : Math.max(ctx.startX, p.x - delta);
+}
+
+function makeSlide(k, name, ratio, slideSec, totalSec) {
+  return {
+    k,
+    name,
+    start(p, ctx) {
+      return { elapsed: 0, left: totalSec, from: p.x, to: slideTo(p, ctx, ratio) };
+    },
+    tick(state, p, dt) {
+      state.elapsed += dt;
+      state.left = totalSec - state.elapsed <= EPS ? 0 : totalSec - state.elapsed;
+      const u = Math.min(1, state.elapsed / slideSec);
+      const ease = 1 - (1 - u) * (1 - u);
+      p.x = state.from + (state.to - state.from) * ease;
+      p.targetX = p.x;
+      return state.left === 0;
+    },
+    tap() { return { used: 0, advance: 0, done: false }; },
+    act() { return 4; },
+    tv(state) { return { k: this.k, name: this.name, left: round2(state.left) }; },
+  };
+}
 
 // 罰站：綠／黃燈下 3 秒不能動
 const stand = {
@@ -9,35 +40,19 @@ const stand = {
   start() { return { left: 3 }; },
   tick(state, _p, dt, ctx) {
     if (ctx.light === 'red') return false;
-    state.left = Math.max(0, state.left - dt);
-    return state.left <= 0;
+    state.left = state.left - dt <= EPS ? 0 : state.left - dt;
+    return state.left === 0;
   },
   tap() { return { used: 0, advance: 0, done: false }; },
   act() { return 3; },
   tv(state) { return { k: this.k, name: this.name, left: round2(state.left) }; },
 };
 
-// 跌倒：不論燈號，1 秒內往後滑全程 12%，滿 1.5 秒才能再走
-const slip = {
-  k: 'slip',
-  name: '跌倒',
-  start(p, ctx) {
-    const to = Math.max(ctx.startX, p.x - ctx.dist * 0.12);
-    return { elapsed: 0, left: 1.5, from: p.x, to };
-  },
-  tick(state, p, dt) {
-    state.elapsed += dt;
-    state.left = Math.max(0, 1.5 - state.elapsed);
-    const u = Math.min(1, state.elapsed);
-    const ease = 1 - (1 - u) * (1 - u);
-    p.x = state.from + (state.to - state.from) * ease;
-    p.targetX = p.x;
-    return state.left <= 0;
-  },
-  tap() { return { used: 0, advance: 0, done: false }; },
-  act() { return 4; },
-  tv(state) { return { k: this.k, name: this.name, left: round2(state.left) }; },
-};
+// 跌倒：不論燈號，1 秒內往後滑單程 12%，滿 1.5 秒才能再走
+export const slip = makeSlide('slip', '跌倒', 0.12, 1, 1.5);
+
+// 香蕉皮：不論燈號，0.8 秒內往後滑單程 8%，滿 1.2 秒才能再走（不進被抓抽籤）
+export const peel = makeSlide('peel', '香蕉皮', 0.08, 0.8, 1.2);
 
 // 慢動作：綠／黃燈下 5 秒內每點一下只走一半
 const slow = {
@@ -47,8 +62,8 @@ const slow = {
   start() { return { left: 5 }; },
   tick(state, _p, dt, ctx) {
     if (ctx.light === 'red') return false;
-    state.left = Math.max(0, state.left - dt);
-    return state.left <= 0;
+    state.left = state.left - dt <= EPS ? 0 : state.left - dt;
+    return state.left === 0;
   },
   tap(_state, _p, available) { return { used: available, advance: available * 0.5, done: false }; },
   act() { return null; },
