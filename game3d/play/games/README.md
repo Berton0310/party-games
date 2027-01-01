@@ -76,7 +76,7 @@ export default {
 |---|---|---|
 | `tap` | `{ color, big, mark, feel }`。整個畫面一顆按鈕，`big` 最多兩個字。圖示照字自動配，對照表在 `phone/panels/tap.js`；沒有的用 `icon` 指定 | `{ k: 'tap', n, mark, age }`：點了幾下、當時畫面的 `mark`、看到這個 `mark` 幾毫秒 |
 | `choice` | `{ title, options: [{ icon, label, small, color }], picked, locked }`。題目在電視上時 `title` 留空 | `{ k: 'pick', i }` |
-| `combo` | 選名字。`{ page, options: [[[圖, 字], [圖, 字]], ...], picked }`：一顆按鈕放上下兩組圖和字，三個或四個選項 | `{ k: 'pick', i }` |
+| `combo` | 選綽號。`{ page, options: [[[圖, 字], [圖, 字]], ...], picked }`：一顆按鈕放上下兩組圖和字，三個或四個選項 | `{ k: 'pick', i }` |
 | `walk` | 搖桿和跳，用走路的遊戲才需要 | 伺服器直接移動角色 |
 | `draw` | 畫板。`{ word, icon, page }`：要畫的題目，`page` 換了就換一張白紙。要配合下面的「用畫布」 | 筆畫直接上電視 |
 | `guess` | 打字猜答案，或從四張圖選。`{ page, n, last, ok, can, cards, out, wait }`，寫法看 `games/draw/rules.mjs` | `{ k: 'say', v }`、`{ k: 'cards' }`、`{ k: 'pick', i }` |

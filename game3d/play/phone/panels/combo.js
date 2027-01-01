@@ -1,4 +1,4 @@
-// 選名字：一顆按鈕放兩組圖和字，上面是頭的名字、下面是身體的名字。選哪個由伺服器記，時間到之前都能改
+// 選綽號：一顆按鈕放兩組圖和字，上面是特色、下面是稱呼。選哪個由伺服器記，時間到之前都能改
 import { el, button } from '../../dom.js';
 const COLORS = ['#ff4d6a', '#2f8cff', '#e08a00', '#25b36b'];
 export default { make(root, { send, feel }) {
