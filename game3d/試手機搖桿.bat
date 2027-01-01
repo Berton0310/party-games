@@ -3,7 +3,7 @@ chcp 65001 >nul
 cd /d "%~dp0"
 where node >nul 2>nul
 if errorlevel 1 goto nonode
-if not exist node_modules\ws call npm install
+if not exist node_modules\pinyin-pro call npm install
 if errorlevel 1 goto fail
 call npm start
 pause

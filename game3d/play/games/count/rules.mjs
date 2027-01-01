@@ -32,12 +32,12 @@ class Count {
     if (!this.queue.length) this.queue = this.mix(Object.keys(KINDS)).sort((a, b) => (a === this.kind) - (b === this.kind)); this.kind = this.practice ? 'pig' : this.queue.shift(); this.n = this.int(...L.n); this.make(L);
     for (const p of this.P.values()) Object.assign(p, { n: 0, ready: false, star: false, gain: 0, why: [], plan: null }); this.go('ask');
   }
-  // 排出誰什麼時候從哪一條跑道跑出來。[種類, 幾秒出發, 哪一條, 方向, 背上載的]。同一條上前後留距離，不會疊在一起
+  // 排出誰什麼時候從哪一條跑道跑出來。[種類, 幾秒出發, 哪一條, 方向, 背上載的]。同一條上前後留距離，不會疊在一起。背上有載的不走最上面那條，才不會被題目牌子擋到
   make(L) {
     const rest = this.mix(Object.keys(KINDS).filter(k => k !== this.kind)).slice(0, L.kinds), other = rest.length ? this.int(...L.other) : 0, rides = L.ride ? Math.min(other, Math.round(this.n * L.ride)) : 0;
     let list = [...Array(this.n - rides).fill(0).map(() => [this.kind, '']), ...Array(other).fill(0).map((_, i) => [rest[i % rest.length], i < rides ? this.kind : ''])]; list = this.mix(list); if (L.dino) list.splice(this.int(3, list.length - 2), 0, ['dino', '']);
     const free = Array(LANES).fill(0), dir = free.map(() => (L.both && this.random() < .5 ? -1 : 1)); if (L.both && new Set(dir).size < 2) dir[this.int(0, LANES - 1)] *= -1; let t = .3; this.herd = [];
-    for (const [k, up] of list) { let open = [0, 1, 2].filter(i => free[i] <= t); if (!open.length) { t = Math.min(...free); open = [0, 1, 2].filter(i => free[i] <= t); } const lane = open[this.int(0, open.length - 1)]; this.herd.push([k, r2(t), lane, dir[lane], up]); free[lane] = t + 3.7 / L.v / PACE[0]; t += Math.max(.2, L.gap * (.45 + this.random() * 1.1)); }
+    for (const [k, up] of list) { const can = up ? [0, 1] : [0, 1, 2]; let open = can.filter(i => free[i] <= t); if (!open.length) { t = Math.min(...can.map(i => free[i])); open = can.filter(i => free[i] <= t); } const lane = open[this.int(0, open.length - 1)]; this.herd.push([k, r2(t), lane, dir[lane], up]); free[lane] = t + 3.7 / L.v / PACE[0]; t += Math.max(.2, L.gap * (.45 + this.random() * 1.1)); }
     this.long = Math.max(...this.herd.map(h => h[1])) + 2 * HALF / L.v / PACE[0] + .2;
   }
   score() {
@@ -81,16 +81,16 @@ class Count {
     else if (this.t >= w.end) this.done = true;
   }
 
-  // ---- 站一排。跑的時候轉過去看動物，公布時面對大家 ----
-  spots() { const L = [...this.P.values()], gap = Math.min(3.4, 20.8 / Math.max(1, L.length - 1)); L.forEach((p, i) => { p.x = (i - (L.length - 1) / 2) * gap; }); }
+  // ---- 在畫面最下面站一排，面對大家。主角是動物，人小小的就好 ----
+  spots() { const L = [...this.P.values()], gap = Math.min(3, 20.2 / Math.max(1, L.length - 1)); L.forEach((p, i) => { p.x = (i - (L.length - 1) / 2) * gap; }); }
   // 0 站著、3 僵住、4 跌倒、5 歡呼、6 頭暈。數過頭的先倒，多報的最後倒
   act(p) {
     if (this.step === 'end') return this.best().includes(p.side) ? 5 : 0; if (this.step === 'result') return p.n === this.n ? 5 : Math.abs(p.n - this.n) <= 2 ? 6 : 4;
     if (this.step === 'count') return p.n < this.counted ? (this.n - p.n <= 2 ? 6 : 4) : 0; return 0;
   }
   poses() {
-    if (!this.step) return this.here.map((p, i) => [p.no, 8.6 - (i % 5) * 1.75, 0, 5.4 - Math.floor(i / 5) * 2, 0, 0]);      // 示範時先在右邊看
-    const back = this.step === 'run' ? Math.PI : 0; return this.here.map(p => [p.no, r2(p.x), 0, 5, back, this.act(p)]);
+    if (!this.step) return this.here.map((p, i) => [p.no, 9.6 - (i % 5) * 1.6, 0, 5.4 - Math.floor(i / 5) * 1.6, 0, 0]);      // 示範時先在右邊看
+    return this.here.map(p => [p.no, r2(p.x), 0, 5.4, 0, this.act(p)]);
   }
 
   // ---- 給電視。答案等數完才放 ----
