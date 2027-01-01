@@ -2,3 +2,5 @@ node_modules
 assets/cast
 __pycache__/
 assets/scenes/
+play/dist/
+logs/

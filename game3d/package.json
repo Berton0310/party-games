@@ -1,1 +1,16 @@
-{"name":"party-games-3d","private":true,"type":"module","scripts":{"build":"node build.mjs"},"devDependencies":{"esbuild":"^0.28.2","three":"^0.188.0"}}
+{
+  "name": "party-games-3d",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node play/build.mjs && node play/server.mjs",
+    "test": "node --test play/room.test.mjs",
+    "e2e": "node play/e2e.cjs",
+    "agy": "node tools/dispatch.mjs"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0",
+    "ws": "^8.23.4"
+  }
+}

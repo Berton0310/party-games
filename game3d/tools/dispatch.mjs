@@ -1,0 +1,20 @@
+// 派一張任務單給 AGY：node tools/dispatch.mjs 01
+// 1 另開一個資料夾和分支  2 用 agy -p 執行，逾時就停  3 檢查有沒有改到不該改的檔  4 跑任務單上的檢查。不會自動合併
+import { spawn, execFileSync, spawnSync } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), no = process.argv[2], win = process.platform === 'win32', git = (a, cwd = root) => execFileSync('git', ['-c', 'core.quotepath=false', ...a], { cwd, encoding: 'utf8' }).trimEnd(), die = m => { console.error('✗ ' + m); process.exit(1); };
+const dir = path.join(root, 'game3d/tasks'), file = fs.readdirSync(dir).find(f => /^\d\d$/.test(no || '') && f.startsWith(no + '-')); if (!file) die('用法：node tools/dispatch.mjs 01。現有的任務單：' + fs.readdirSync(dir).filter(f => /^\d\d-/.test(f)).join('、'));
+const text = fs.readFileSync(path.join(dir, file), 'utf8'), head = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] || '', get = k => head.split(/\r?\n/).filter(l => l.startsWith(k + ':')).map(l => l.slice(k.length + 1).trim());
+const allow = get('可以改'), checks = get('檢查'), minutes = +(get('分鐘')[0] || 20), status = get('狀態')[0]; if (status !== '可以派') die(`這張任務單的狀態是「${status}」，還不能派`); if (!allow.length || !checks.length) die('任務單少了「可以改」或「檢查」');
+if (git(['status', '--porcelain'])) die('這裡還有沒存進 git 的修改，先 commit 再派，AGY 才拿得到最新的檔案');
+const tree = path.join(root, '..', path.basename(root) + '-agy-' + no), branch = 'agy/' + no; if (fs.existsSync(tree)) die(`上一次的資料夾還在：${tree}\n  看完不要了，再執行：git worktree remove --force "${tree}" 和 git branch -D ${branch}`);
+git(['worktree', 'add', '-b', branch, tree]); const log = path.join(root, 'game3d/logs'); fs.mkdirSync(log, { recursive: true }); const out = fs.createWriteStream(path.join(log, `agy-${no}.log`));
+const prompt = `Read AGENTS.md and game3d/tasks/${file} in this folder, then finish that task completely. Edit only the files the task allows. Run its checks and fix what fails. Do not commit, push, or delete anything else.`, extra = (process.env.AGY_ARGS || '').split(' ').filter(Boolean);
+console.log(`派出 ${file}\n資料夾 ${tree}\n最多等 ${minutes} 分鐘，過程記在 game3d/logs/agy-${no}.log`);
+const t0 = Date.now(), c = win ? spawn(['agy', ...extra, '-p', `"${prompt}"`].join(' '), { cwd: tree, shell: true, stdio: ['ignore', 'pipe', 'pipe'] }) : spawn('agy', [...extra, '-p', prompt], { cwd: tree, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+let late = false; const stop = () => { late = true; if (win) spawnSync('taskkill', ['/pid', String(c.pid), '/T', '/F']); else try { process.kill(-c.pid, 'SIGKILL'); } catch {} }, timer = setTimeout(stop, minutes * 60000); c.stdout.pipe(out, { end: false }); c.stderr.pipe(out, { end: false });
+const code = await new Promise(r => { c.on('error', e => r(e.code === 'ENOENT' ? '找不到 agy 指令' : e.message)); c.on('close', r); }); clearTimeout(timer); out.end();
+const changed = git(['status', '--porcelain', '-uall'], tree).split('\n').filter(Boolean).map(l => l.slice(3).replace(/^"|"$/g, '').split(' -> ').pop()), moved = git(['rev-parse', 'HEAD'], tree) !== git(['rev-parse', 'HEAD']), bad = changed.filter(f => !allow.some(a => (a.endsWith('/') ? f.startsWith(a) : f === a)));
+const res = []; const say = (ok, m) => { res.push(ok); console.log((ok ? '✓ ' : '✗ ') + m); };
+say(!late && code === 0, late ? `超過 ${minutes} 分鐘，已經停掉` : code === 0 ? `AGY 做完了，花 ${Math.round((Date.now() - t0) / 1000)} 秒` : `AGY 沒有正常結束（${code}）`); say(changed.length > 0, changed.length ? '改了：' + changed.join('、') : '一個檔案都沒改'); say(!bad.length, bad.length ? '改到不該改的：' + bad.join('、') : '沒有改到別的檔案'); if (moved) say(false, 'AGY 自己 commit 了，檢查時要連 commit 一起看');
+for (const k of checks) { const r = spawnSync(k, { cwd: tree, shell: true, encoding: 'utf8', timeout: 180000 }); say(r.status === 0, '檢查 ' + k); if (r.status !== 0) console.log(((r.stdout || '') + (r.stderr || '')).split('\n').slice(-25).join('\n')); }
+console.log(res.every(Boolean) ? `\n通過。接著由負責人看過內容，再合併：\n  cd "${tree}"，commit 後回到原本的資料夾執行 git merge ${branch}` : '\n沒通過，先不要合併'); process.exit(res.every(Boolean) ? 0 : 1);
