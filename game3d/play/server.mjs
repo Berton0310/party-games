@@ -1,6 +1,6 @@
 // 伺服器：網頁、連線、轉送。規則和流程都在 core/ 和 games/
 // node play/server.mjs [--port 8095] [--key 金鑰] [--no-open] [--full]
-// 現在是測試階段：一次挑一個遊戲玩。--full 才是選好幾關、算總分、頒獎的整套流程
+// 平常一次挑一個遊戲玩，各自算分、不累加。--full 是以前做的整套流程（選好幾關、算總分、頒獎），現在沒在用
 import http from 'node:http';
 import dgram from 'node:dgram';
 import fs from 'node:fs';

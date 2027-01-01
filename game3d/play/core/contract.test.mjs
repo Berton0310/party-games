@@ -26,7 +26,7 @@ for (const f of folders()) {
       for (const no of ids) if (!out.has(no)) { const p = m.phone(no); assert.deepEqual(JSON.parse(JSON.stringify(p)), p); assert.ok(PANELS.includes(p.panel), '沒有這個手機面板：' + p.panel); if (p.panel === 'tap') assert.ok([...p.big].length <= 2, '手機是遙控器，最多兩個字：' + p.big); }
       if (m.poses) { const P = m.poses(); assert.equal(new Set(P.map(p => p[0])).size, P.length); for (const p of P) { assert.equal(p.length, 6); assert.ok(p.every(Number.isFinite)); assert.ok(p[5] >= 0 && p[5] <= 6); } }
     }
-    const r = m.result(); assert.deepEqual(r.map(x => x.side).sort(), sides.map(s => s.id).sort(), '每一邊都要有成績'); for (const x of r) { assert.ok(Number.isFinite(x.score)); assert.equal(typeof x.text, 'string'); assert.ok(x.text.length <= 16, x.text); }
+    const r = m.result(); assert.deepEqual(r.map(x => x.side).sort(), sides.map(s => s.id).sort(), '每一邊都要有成績'); for (const x of r) { assert.ok(Number.isFinite(x.score)); assert.equal(typeof x.text, 'string'); assert.ok(x.text.length > 0 && x.text.length <= 8, '要放得進名次的柱子：' + x.text); }
   });
 }
 for (const f of folders()) { const g = (await import(`../games/${f}/rules.mjs`)).default; if (g.try) test(f + '：試玩，亂按也會自己結束', () => { const m = g.create({ sides: solo(4), random: seeded(3), mode: 'solo', practice: true }); let t = 0; for (; !m.done && t < g.try; t += 1 / 60) { for (const no of [1, 2]) m.bot(no, 1 / 60); m.input(3, { k: 'tap', n: 1, mark: m.phone(3).mark, age: 900 }); m.tick(1 / 60); m.tv(); m.poses?.(); } assert.ok(t > 5, '至少讓大家玩 5 秒'); }); }

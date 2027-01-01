@@ -4,11 +4,12 @@
 import { Score } from './score.mjs';
 import { podium } from './podium.mjs';
 import { tower } from './tower.mjs';
+import { rank } from './rank.mjs';
 import { winners } from './winner.mjs';
 import { TEAMS, COLORS } from './teams.mjs';
 import { SCENES } from './scenes.mjs';
-export const TIME = { sides: 10, count: 5, win: 5, result: 6.5, reveal: 2.8 };      // count：先喊「正式開始」2 秒，再 3、2、1
-const MODES = ['solo', 'team'], MENU = ['lobby', 'mode', 'pick', 'sides'], TEACH = ['demo', 'try'], LIVE = ['try', 'play'], ROUND = [...TEACH, 'count', 'play', 'win'], MID = SCENES.lobby.spawn[0];      // 大廳左半邊紅隊、右半邊藍隊
+export const TIME = { sides: 10, count: 5, win: 5, rank: 8, result: 6.5, reveal: 2.8 };      // count：先喊「正式開始」2 秒，再 3、2、1
+const MODES = ['solo', 'team'], MENU = ['lobby', 'mode', 'pick', 'sides'], TEACH = ['demo', 'try'], LIVE = ['try', 'play'], ROUND = [...TEACH, 'count', 'play', 'win', 'rank'], MID = SCENES.lobby.spawn[0];      // 大廳左半邊紅隊、右半邊藍隊
 
 const order = id => { const t = TEAMS.findIndex(x => x.id === id); return t < 0 ? +id.slice(1) : t; };      // 紅隊永遠在左邊，各自玩照編號
 
@@ -79,7 +80,7 @@ export class Flow {
     else if (TEACH.includes(this.phase)) this.count3();
     else if (this.phase === 'count') this.set('play');
     else if (this.phase === 'win') this.after();
-    else if (this.phase === 'result') this.next();
+    else if (this.phase === 'rank' || this.phase === 'result') this.next();
   }
   count3() { this.deal(); this.set('count', TIME.count); }      // 重新發一場新的，試玩走的路不算
   next() { if (this.last) return this.finale(); this.at++; this.enter(); }
@@ -102,7 +103,7 @@ export class Flow {
   // 總成績。中途加入、還沒有分數的人也要有位置站，排在最後
   standing() { const T = this.score.totals().filter(t => this.members(t.side).length); if (!T.length || this.mode === 'team') return T; const late = this.room.all.filter(p => !T.some(t => t.side === 'p' + p.no)); return [...T, ...late.map(p => ({ side: 'p' + p.no, place: T.length + 1, total: 0 }))]; }
   members(id) { const t = TEAMS.findIndex(x => x.id === id); return this.room.all.filter(p => (t < 0 ? 'p' + p.no === id : p.team === t)).map(p => p.no); }
-  named(rows) { return rows.map(r => { const members = this.members(r.side), t = TEAMS.find(x => x.id === r.side), p = this.room.byNo(members[0]); return { side: r.side, place: r.place, gain: r.gain || 0, total: r.total, members, name: t?.name || p?.name || '', color: t?.color || COLORS[p?.color || 0] }; }); }
+  named(rows) { return rows.map(r => { const members = this.members(r.side), t = TEAMS.find(x => x.id === r.side), p = this.room.byNo(members[0]); return { side: r.side, place: r.place, gain: r.gain || 0, total: r.total, text: r.text || '', members, name: t?.name || p?.name || '', color: t?.color || COLORS[p?.color || 0] }; }); }
 
   // 一個遊戲寫壞了就跳過這一關，整套繼續
   safe(f) { try { return f(); } catch (e) { console.error(`遊戲 ${this.meta?.id} 出錯：`, e); this.broken = true; } }
@@ -137,6 +138,7 @@ export class Flow {
   poses() {
     if (this.phase === 'final') return podium(this.rows, this.shown, this.since);
     if (this.phase === 'result') return tower(this.rows, this.since);
+    if (this.phase === 'rank') return rank(this.rows, this.since, this.room.all.map(p => p.no).filter(no => !this.rows.some(r => r.members.includes(no))));
     const P = !this.menu && this.inst?.poses && this.safe(() => this.inst.poses()); if (this.phase === 'win') return winners(P || this.room.snap(), this.won, this.since);
     if (!P) return this.room.snap();
     return this.phase === 'demo' ? P.map(p => (this.ready.has(p[0]) ? [...p.slice(0, 5), 5] : p)) : P;      // 準備好的人在起點歡呼
@@ -149,7 +151,7 @@ export class Flow {
     if (this.phase === 'sides') return { ...o, count: this.count };
     if (this.phase === 'final') return { ...o, shown: this.shown, next: Math.max(0, ...this.rows.map(r => r.place).filter(p => p < this.shown && p <= 3)), rows: this.rows.filter(r => r.place >= this.shown) };      // 還沒公布的不送
     Object.assign(o, { game: this.meta.id, name: this.meta.name });
-    if (this.phase === 'result') return { ...o, rows: this.rows };
+    if (this.phase === 'result' || this.phase === 'rank') return { ...o, rows: this.rows };
     return { ...o, ...(this.phase === 'win' && { won: this.won }), ready: [...this.ready], sides: this.sides.map(s => ({ id: s.id, members: s.members })), view: (this.inst && this.safe(() => this.inst.tv())) || null };
   }
 

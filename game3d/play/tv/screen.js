@@ -3,6 +3,7 @@ import games from 'all:games';
 import lobby from './shows/lobby.js';
 import tower from './shows/tower.js';
 import podium from './shows/podium.js';
+import rank from './shows/rank.js';
 import winner from './shows/winner.js';
 import { SCENES } from '../core/scenes.mjs';
 import { el, icon } from '../dom.js';
@@ -19,7 +20,8 @@ const stage = makeStage($('#v')), sound = makeSound(), cam = makeCamera(), fx = 
 let people = [], flow = null, hi = null, show = null, phase = '', demo = -1, left = 0, fps = 0;
 
 // 現在該演哪一幕
-function pick(f) { if (['lobby', 'mode', 'pick', 'sides'].includes(f.phase)) return stage.name === 'lobby' ? ['lobby', lobby] : ['', null]; if (f.phase === 'result') return ['tower' + f.at, tower]; if (f.phase === 'final') return ['final', podium]; return [f.at + f.game, Object.hasOwn(games, f.game) ? games[f.game] : null]; }
+const MENU = ['lobby', 'mode', 'pick', 'sides'];
+function pick(f) { if (MENU.includes(f.phase)) return stage.name === 'lobby' ? ['lobby', lobby] : ['', null]; if (f.phase === 'rank') return ['rank', rank]; if (f.phase === 'result') return ['tower' + f.at, tower]; if (f.phase === 'final') return ['final', podium]; return [f.at + f.game, Object.hasOwn(games, f.game) ? games[f.game] : null]; }
 function open(f) {
   const [key, mod] = pick(f); if (key === show?.key) return; close(); if (!key) return;
   const set = stage.group(), root = el('div', 'show'); $('#show').append(root); show = { key, set, root, v: {} }; show.env = { g: set.g, build: set.build, root, hud, actors, cam, fx, sound, board, hello: () => hi, flow: () => flow }; if (mod) show.v = mod.make(show.env);
@@ -30,8 +32,8 @@ function endDemo() { demo = -1; show.v.demoEnd?.(); hud.tag(''); hud.cap(''); so
 const on = {
   hi(m) { const n = m.qr.length, c = el('canvas'), x = c.getContext('2d'); c.width = c.height = n + 4; x.fillStyle = '#fff'; x.fillRect(0, 0, n + 4, n + 4); x.fillStyle = '#1f2550'; m.qr.forEach((l, j) => [...l].forEach((v, i) => v === '1' && x.fillRect(i + 2, j + 2, 1, 1))); hi = { qr: c, url: m.url.replace(/^http:\/\/|\/$/g, '') }; },
   r(m) {
-    people = m.list; if (m.scene !== stage.name) { close(); hud.wipe(); hud.hush(); stage.go(m.scene, board.texture); cam.enter(stage.cam, stage.look); fx.enter(stage.scene); actors.enter(stage.scene); }
-    const sc = SCENES[m.scene]; actors.size((people.length <= 8 && sc.few) || sc.size); actors.roster(people); if (flow) paint();
+    people = m.list; const moved = m.scene !== stage.name; if (moved) { close(); hud.wipe(); hud.hush(); stage.go(m.scene, board.texture); cam.enter(stage.cam, stage.look); fx.enter(stage.scene); actors.enter(stage.scene); }
+    const sc = SCENES[m.scene]; actors.size((people.length <= 8 && sc.few) || sc.size); actors.roster(people); if (flow && (!moved || MENU.includes(flow.phase))) paint();      // 剛換場時手上還是上一幕的消息，等新的到了再演，不然上一個遊戲會在新場地又開一次、把鏡頭帶走
   },
   f(m) { flow = m; paint(); },
   s(m) { actors.poses(m.p); },

@@ -695,13 +695,12 @@ class DollGame {
         return {
           side: side.id,
           score: round3(1000 - lastSec),
-          text: `${lastSec.toFixed(1)} 秒抵達終點`,
+          text: `${lastSec.toFixed(1)} 秒`,
         };
       }
       const sum = active.reduce((acc, p) => acc + (p.done ? 100 : this.#pct(p)), 0);
       const avg = sum / active.length;
-      const label = active.length > 1 ? `平均前進 ${Math.round(avg)}%` : `前進 ${Math.round(avg)}%`;
-      return { side: side.id, score: round2(avg), text: label };
+      return { side: side.id, score: round2(avg), text: `${Math.round(avg)}%` };
     });
   }
 }

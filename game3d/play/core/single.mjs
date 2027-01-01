@@ -1,6 +1,6 @@
-// 測試階段的流程：大廳 → 挑一個遊戲 → 各自或分隊 → 玩 → 回來再挑。不算總分、不長柱子、不頒獎
-// 中間怎麼玩全部照 flow.mjs，這裡只換選單和結尾。之後要串成關卡時，伺服器改用 Flow 就好（--full）
-import { Flow } from './flow.mjs';
+// 平常的流程：大廳 → 挑一個遊戲 → 各自或分隊 → 玩 → 誰贏了 → 名次 → 回來再挑。每個遊戲自己算分、自己排名，不跟別的遊戲累加
+// 中間怎麼玩全部照 flow.mjs，這裡只換選單和結尾
+import { Flow, TIME } from './flow.mjs';
 const MODES = ['solo', 'team'];
 
 export class Single extends Flow {
@@ -11,6 +11,8 @@ export class Single extends Flow {
 
   // 停在剛剛玩的那個，想再玩一次直接按確定
   choose() { this.reset(); this.room.go('lobby'); this.set('pick'); this.cursor = Math.max(0, this.games.indexOf(this.game)); }
+  // 贏家的特寫演完，讓每一邊都看到自己第幾名、拿多少
+  after() { const rows = this.named(this.round).filter(r => r.members.length); if (!rows.length) return this.finale(); this.rows = rows; this.inst = null; this.room.go('tower'); this.set('rank', TIME.rank); }
   finale() { this.choose(); }
 
   key(k) {
