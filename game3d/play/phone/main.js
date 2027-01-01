@@ -1,6 +1,6 @@
 // 手機是遙控器：只有按鈕、顏色和手感。遊戲畫面、說明、名次全部在電視上。每種按法一個檔，在 panels/
 import panels from 'all:panels';
-import { el, button } from '../dom.js';
+import { el, button, logo, icon } from '../dom.js';
 import { makeFeel } from './feel.js';
 const $ = s => document.querySelector(s), feel = makeFeel();
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
@@ -11,7 +11,7 @@ const send = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
 
 // 加入：一顆大按鈕，名字不打也可以。角色進去之後看著電視換
 const field = el('input'), err = el('div', 'err'), enter = button('big', '玩！', () => { name = field.value; store.set('name', name); err.textContent = ''; want = true; feel.wake(); feel.tap(); send({ t: 'join', id, name }); });
-field.maxLength = 6; field.placeholder = '名字'; field.value = name; field.autocomplete = 'off'; field.setAttribute('aria-label', '名字，不打也可以'); err.setAttribute('role', 'status'); $('#in').append(field, enter, err);
+field.maxLength = 6; field.placeholder = '名字'; field.value = name; field.autocomplete = 'off'; field.setAttribute('aria-label', '名字，不打也可以'); err.setAttribute('role', 'status'); icon(); $('#in').append(logo(), field, enter, err);
 
 // 房主才有：暫停、跳過、離開
 const box = el('div', 'box'), dots = button('dots', '⋯', () => { box.hidden = !box.hidden; }); dots.setAttribute('aria-label', '房主選單'); box.hidden = true;
