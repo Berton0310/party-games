@@ -1,6 +1,6 @@
 // 手機是遙控器：只有按鈕、顏色和手感。遊戲畫面、說明、名次全部在電視上。每種按法一個檔，在 panels/
 import panels from 'all:panels';
-import { el, button } from '../dom.js';
+import { el, button, logo, icon } from '../dom.js';
 import { makeFeel } from './feel.js';
 const $ = s => document.querySelector(s), feel = makeFeel();
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
@@ -11,7 +11,7 @@ const send = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
 
 // 加入：一顆大按鈕，名字不打也可以。角色進去之後看著電視換
 const field = el('input'), err = el('div', 'err'), enter = button('big', '玩！', () => { name = field.value; store.set('name', name); err.textContent = ''; want = true; feel.wake(); feel.tap(); send({ t: 'join', id, name }); });
-field.maxLength = 6; field.placeholder = '名字'; field.value = name; field.autocomplete = 'off'; field.setAttribute('aria-label', '名字，不打也可以'); err.setAttribute('role', 'status'); $('#in').append(field, enter, err);
+field.maxLength = 6; field.placeholder = '名字'; field.value = name; field.autocomplete = 'off'; field.setAttribute('aria-label', '名字，不打也可以'); err.setAttribute('role', 'status'); icon(); $('#in').append(logo(), field, enter, err);
 
 // 房主才有：暫停、跳過、離開
 const box = el('div', 'box'), dots = button('dots', '⋯', () => { box.hidden = !box.hidden; }); dots.setAttribute('aria-label', '房主選單'); box.hidden = true;
@@ -21,11 +21,11 @@ const resume = button('big', '▶', () => { feel.tap(); key('pause'); }); resume
 function show(d) {
   const n = Object.hasOwn(panels, d.panel) ? d.panel : 'info'; document.body.style.background = d.color || '';
   if (n !== now) { close(); now = n; const root = el('div', 'panel ' + n); $('#panel').append(root); panel = panels[n].make(root, { send, key, feel }); }
-  panel.update(d); $('#menu').hidden = !d.menu || !!d.paused; if (!d.menu) box.hidden = true; $('#paused').hidden = !(d.paused === 'leader' && d.leader);
+  panel.update(d); $('#menu').hidden = !d.menu || !!d.paused; document.body.classList.toggle('boss', !!d.menu); if (!d.menu) box.hidden = true; $('#paused').hidden = !(d.paused === 'leader' && d.leader);
 }
 function close() { panel?.close?.(); panel = null; now = ''; $('#panel').replaceChildren(); }
 const leave = text => { want = false; close(); $('#menu').hidden = $('#paused').hidden = true; document.body.style.background = ''; $('#in').hidden = false; err.textContent = text; };
-const on = { you(m) { $('#in').hidden = true; show(m); }, full() { leave('人數滿了'); }, bye() { leave('你被移出去了'); }, p(m) { rtt = performance.now() - m.n; } };
+const on = { you(m) { $('#in').hidden = true; show(m); }, ink(m) { panel?.ink?.(m.list); }, full() { leave('人數滿了'); }, bye() { leave('你被移出去了'); }, p(m) { rtt = performance.now() - m.n; } };
 (function open() {
   ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
   ws.onopen = () => { $('#net').hidden = true; if (want) send({ t: 'join', id, name }); };

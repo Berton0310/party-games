@@ -1,5 +1,5 @@
 ---
-狀態: 可以派
+狀態: 做完了
 可以改: game3d/play/games/doll/tv.js
 可以改: game3d/play/games/doll/props.js
 檢查: npm ci --prefix game3d --prefer-offline --no-audit --no-fund

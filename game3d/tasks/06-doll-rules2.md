@@ -1,5 +1,5 @@
 ---
-狀態: 可以派
+狀態: 做完了
 可以改: game3d/play/games/doll/rules.mjs
 可以改: game3d/play/games/doll/penalties.mjs
 可以改: game3d/play/games/doll/items.mjs

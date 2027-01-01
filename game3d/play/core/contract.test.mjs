@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { folders, problem } from './games.mjs';
 const PANELS = fs.readdirSync(new URL('../phone/panels/', import.meta.url)).filter(f => f.endsWith('.js')).map(f => f.slice(0, -3));
 const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
-const JUNK = [null, undefined, 0, 'x', [], {}, { k: null }, { k: 'tap', n: NaN }, { k: 'tap', n: 1e9, mark: {}, age: -1 }, { k: 'pick', i: -1 }, { k: 'pick', i: 1e9 }, { k: 'pick', i: 'constructor' }, { k: '__proto__' }];
+const JUNK = [null, undefined, 0, 'x', [], {}, { k: null }, { k: 'tap', n: NaN }, { k: 'tap', n: 1e9, mark: {}, age: -1 }, { k: 'pick', i: -1 }, { k: 'pick', i: 1e9 }, { k: 'pick', i: 'constructor' }, { k: '__proto__' }, { k: 'say' }, { k: 'say', v: {} }, { k: 'say', v: '  ' }, { k: 'say', v: '貓' }, { k: 'cards' }];
 const solo = n => Array.from({ length: n }, (_, i) => ({ id: 'p' + (i + 1), members: [i + 1] }));
 const team = (a, b) => [{ id: 'red', members: Array.from({ length: a }, (_, i) => i + 1) }, { id: 'blue', members: Array.from({ length: b }, (_, i) => a + i + 1) }];
 

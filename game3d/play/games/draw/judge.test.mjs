@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { WORDS } from './words.mjs';
+import { judge, cards, shown } from './judge.mjs';
+const q = w => WORDS.find(x => x.w === w) || assert.fail('詞庫沒有 ' + w), all = (want, list) => { for (const [w, ...G] of list) for (const g of G) assert.equal(judge(q(w), g), want, `題目「${w}」，猜「${g}」`); };
+test('每個詞：答案和列出來的講法都算對', () => { for (const x of WORDS) for (const a of [x.w, ...x.same]) assert.equal(judge(x, a), 'ok', x.w + ' ' + a); });
+test('多講幾個字、標點、空白、全形都沒關係', () => all('ok', [['珍珠奶茶', '珍奶', '珍珠奶茶！', '是珍珠奶茶嗎？', '一杯珍珠奶茶', ' 珍 珠 奶 茶 '], ['貓', '一隻貓', '我猜是貓', '貓嗎', '貓咪'], ['雨傘', '紅色雨傘', '一把雨傘'], ['外星人', 'ＥＴ', 'et']]));
+test('注音選錯字、簡體字算對', () => all('ok', [['珍珠奶茶', '真珠奶茶', '珍珠奶茶'], ['貓', '猫'], ['鯊魚', '沙魚', '鲨鱼'], ['腳踏車', '腳踏車', '脚踏车'], ['紅包', '紅苞'], ['電視', '电视'], ['鋼琴', '剛琴'], ['餅乾', '餅干', '饼干'], ['長頸鹿', '長景路']]));
+test('差一點：只告訴本人', () => all('near', [['珍珠奶茶', '珍珠紅茶'], ['水餃', '睡覺'], ['長頸鹿', '長頸'], ['聖誕樹', '聖誕'], ['潛水艇', '潛水']]));
+test('不對就是不對', () => all('no', [['貓', '狗', '老虎', '貓頭鷹', '', '？？', '是'], ['水餃', '火鍋'], ['車子', '腳踏車', '火車', '消防車'], ['太陽', '月亮', '星星'], ['魚', '鯨魚', '章魚'], ['書', '書包'], ['飛機', '機車']]));
+test('答案不會因為別人的題目搞混：每個詞只會對到自己', () => { const bad = []; for (const a of WORDS) for (const b of WORDS) if (a !== b && !a.same.includes(b.w) && judge(a, b.w) === 'ok') bad.push(a.w + '＝' + b.w); assert.deepEqual(bad, []); });
+test('「給我選」：四張不一樣，正確的在裡面，圖也不重複', () => { let s = 5; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (const x of WORDS) { const c = cards(x, r); assert.equal(c.length, 4); assert.ok(c.includes(x)); assert.equal(new Set(c.map(y => y.icon)).size, 4, x.w); for (const y of c) if (y !== x) assert.notEqual(judge(x, y.w), 'ok', x.w + ' ' + y.w); } });
+test('亂送東西不會壞，難聽的字蓋掉', () => { for (const v of [null, undefined, 0, {}, [], '😀', 'a'.repeat(5000), '\u202e貓']) judge(q('貓'), v); assert.equal(shown('靠北喔'), '＊＊＊'); assert.equal(shown('蠟燭'), '蠟燭'); assert.equal([...shown('一二三四五六七八九十')].length, 8); });

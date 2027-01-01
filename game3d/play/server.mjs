@@ -56,7 +56,7 @@ const fresh = (w, slot, o) => { const s = JSON.stringify(o); w.sent ||= {}; if (
 const roster = () => ({ t: 'r', scene: room.scene, drawer: room.drawer, list: room.roster() });
 let boardRev = 0;
 function sync() {
-  if (boardRev !== room.board.rev) { boardRev = room.board.rev; toViews({ t: 'd', all: 1, list: room.board.strokes }); }
+  if (boardRev !== room.board.rev) { boardRev = room.board.rev; flow.inked.length = 0; toViews({ t: 'd', all: 1, list: room.board.strokes }); } else if (flow.inked.length) toViews({ t: 'd', list: flow.inked.splice(0) });
   const r = roster(), f = { t: 'f', ...flow.tv() }; for (const w of views) { fresh(w, 'r', r); fresh(w, 'f', f); }
   for (const [id, w] of phones) { const p = room.players.get(id); if (p) fresh(w, 'you', { t: 'you', ...flow.phone(p.no) }); }
   if (flow.events.length) toViews({ t: 'e', list: flow.events.splice(0) });
@@ -77,7 +77,7 @@ function onView(w, m) {
 function onJoin(w, m) {
   if (typeof m.id !== 'string' || !/^[a-z0-9]{12,40}$/.test(m.id) || (w.pid && w.pid !== m.id)) return;
   if (!room.join(m.id, m.name, m.face)) return send(w, { t: 'full' });
-  const old = phones.get(m.id); w.pid = m.id; w.sent = {}; phones.set(m.id, w); if (old && old !== w) old.close(); sync();
+  const old = phones.get(m.id); w.pid = m.id; w.sent = {}; phones.set(m.id, w); if (old && old !== w) old.close(); sync(); const p = room.players.get(m.id); if (p.no === room.drawer && room.board.points) send(w, { t: 'ink', list: room.board.strokes });      // 畫到一半斷線，回來時接著畫
 }
 function onPhone(w, m) {
   if (m.t === 'join') return onJoin(w, m);
@@ -86,7 +86,7 @@ function onPhone(w, m) {
   else if (m.t === 'b') { if (flow.moving) room.hop(p); }
   else if (m.t === 'g') flow.input(p.no, m.m);
   else if (m.t === 'p') { send(w, { t: 'p', n: m.n }); if (m.r > 0) { p.ms = Math.min(9999, Math.round(m.r)); (p.hist ||= []).push(p.ms); if (p.hist.length > 15) p.hist.shift(); p.worst = Math.max(...p.hist); } }
-  else if (m.t === 'd') { const s = room.draw(p, m); if (s) toViews({ t: 'd', list: [s] }); }
+  else if (m.t === 'd') { const s = flow.draw(p, m); if (s) toViews({ t: 'd', list: [s] }); }
   else if (m.t === 'clear') { if (room.drawer === p.no) { room.board.clear(); sync(); } }
   else if (m.t === 'face') { if (flow.menu) { room.turn(p); sync(); } }
   else if (m.t === 'ready') { flow.setReady(p.no); sync(); }

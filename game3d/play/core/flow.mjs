@@ -1,19 +1,20 @@
-// 流程：大廳 → 選玩法 → 選關卡 →（分隊才有）選邊站 → 示範 → 試玩 → 倒數 → 玩 → 長柱子 → 下一關…… → 頒獎
+// 流程：大廳 → 選玩法 → 選關卡 →（分隊才有）選邊站 → 示範 → 試玩 → 倒數 → 玩 → 誰贏了 → 長柱子 → 下一關…… → 頒獎
 // 選單都在電視上，房主的手機只是遙控器。開始後自己跑完，不用主持
 // 只知道遊戲的固定格式（games/README.md），不知道任何一個遊戲的規則。不碰網路
 import { Score } from './score.mjs';
 import { podium } from './podium.mjs';
 import { tower } from './tower.mjs';
+import { winners } from './winner.mjs';
 import { TEAMS, COLORS } from './teams.mjs';
 import { SCENES } from './scenes.mjs';
-export const TIME = { sides: 10, count: 5, result: 6.5, reveal: 2.8 };      // count：先喊「正式開始」2 秒，再 3、2、1
-const MODES = ['solo', 'team'], MENU = ['lobby', 'mode', 'pick', 'sides'], TEACH = ['demo', 'try'], LIVE = ['try', 'play'], ROUND = [...TEACH, 'count', 'play'], MID = SCENES.lobby.spawn[0];      // 大廳左半邊紅隊、右半邊藍隊
+export const TIME = { sides: 10, count: 5, win: 5, result: 6.5, reveal: 2.8 };      // count：先喊「正式開始」2 秒，再 3、2、1
+const MODES = ['solo', 'team'], MENU = ['lobby', 'mode', 'pick', 'sides'], TEACH = ['demo', 'try'], LIVE = ['try', 'play'], ROUND = [...TEACH, 'count', 'play', 'win'], MID = SCENES.lobby.spawn[0];      // 大廳左半邊紅隊、右半邊藍隊
 
 const order = id => { const t = TEAMS.findIndex(x => x.id === id); return t < 0 ? +id.slice(1) : t; };      // 紅隊永遠在左邊，各自玩照編號
 
 export class Flow {
-  constructor(room, games, random = Math.random) { this.room = room; this.games = games; this.random = random; this.mode = 'solo'; this.picked = games.map(g => g.id); this.events = []; this.rev = 0; this.seen = new Map(); this.reset(); }
-  reset() { this.phase = 'lobby'; this.cursor = 0; this.list = []; this.at = 0; this.left = 0; this.since = 0; this.ready = new Set(); this.fast = false; this.paused = ''; this.sides = []; this.inst = null; this.score = null; this.rows = []; this.shown = 4; }
+  constructor(room, games, random = Math.random) { this.room = room; this.games = games; this.random = random; this.mode = 'solo'; this.picked = games.map(g => g.id); this.events = []; this.inked = []; this.rev = 0; this.seen = new Map(); this.reset(); }
+  reset() { this.phase = 'lobby'; this.cursor = 0; this.list = []; this.at = 0; this.left = 0; this.since = 0; this.ready = new Set(); this.fast = false; this.paused = ''; this.sides = []; this.inst = null; this.score = null; this.rows = []; this.won = []; this.shown = 4; }
   get meta() { return this.list[this.at]; }
   get last() { return this.at === this.list.length - 1; }
   get mult() { return this.last && this.list.length > 1 ? 2 : 1; }
@@ -29,7 +30,7 @@ export class Flow {
   // 房主的手機（和測試台）按的鍵
   key(k) {
     if (ROUND.includes(this.phase) || this.phase === 'result') {
-      if (k === 'home') this.home(); else if (k === 'pause') this.paused = this.paused ? '' : 'leader'; else if (k === 'skip') { this.paused = ''; if (TEACH.includes(this.phase)) this.count3(); else this.next(); } else return;      // 教學時跳過的是教學；跳過的關還沒算分就不給分
+      if (k === 'home') this.home(); else if (k === 'pause') this.paused = this.paused ? '' : 'leader'; else if (k === 'skip') { this.paused = ''; if (TEACH.includes(this.phase)) this.count3(); else if (this.phase === 'win') this.after(); else this.next(); } else return;      // 教學時跳過的是教學；跳過的關還沒算分就不給分
       this.rev++; return;
     }
     const move = k === 'left' ? -1 : k === 'right' ? 1 : 0, ok = k === 'ok', back = k === 'back' || k === 'home'; if (!move && !ok && !back) return;
@@ -59,6 +60,8 @@ export class Flow {
   setReady(no) { if (this.phase === 'demo' && this.known && this.plays(no) && !this.ready.has(no)) { this.ready.add(no); this.events.push({ k: 'ready', no }); this.rev++; } }
   get moving() { return this.menu || (LIVE.includes(this.phase) && !this.paused); }      // 搖桿和跳什麼時候有用
   input(no, msg) { if (LIVE.includes(this.phase) && !this.paused && this.inst && this.plays(no)) this.safe(() => this.inst.input(no, msg)); }
+  // 畫布上的一筆。遊戲想知道有沒有人在畫，就寫 ink()
+  draw(p, m) { const s = this.room.draw(p, m); if (s && LIVE.includes(this.phase) && this.inst?.ink) this.safe(() => this.inst.ink(s)); return s; }
   plays(no) { return this.sides.some(s => s.members.includes(no)); }
 
   // ---- 開始後，一步一步自己往下走 ----
@@ -75,6 +78,7 @@ export class Flow {
     if (this.phase === 'demo' && this.meta.try && !this.fast) { this.deal(true); this.set('try', this.meta.try); }      // 換大家試試看，不算分
     else if (TEACH.includes(this.phase)) this.count3();
     else if (this.phase === 'count') this.set('play');
+    else if (this.phase === 'win') this.after();
     else if (this.phase === 'result') this.next();
   }
   count3() { this.deal(); this.set('count', TIME.count); }      // 重新發一場新的，試玩走的路不算
@@ -83,8 +87,11 @@ export class Flow {
     const res = this.safe(() => this.inst.result()); if (!Array.isArray(res)) return;
     const s = this.seen.get(this.meta.id) || new Set(); for (const x of this.sides) for (const no of x.members) s.add(no); this.seen.set(this.meta.id, s);
     const given = new Map(res.map(r => [r.side, r])), rows = this.score.add(this.at, this.sides.map(s => ({ side: s.id, score: given.get(s.id)?.score ?? 0, text: String(given.get(s.id)?.text ?? '') })), this.mult);
-    if (this.last) return this.finale();      // 最後一關直接頒獎，先看柱子就知道誰贏了
-    const by = new Map(rows.map(r => [r.side, r])), T = this.standing();
+    this.round = rows; this.won = this.named(rows.filter(r => r.place === 1)).filter(r => r.members.length); if (this.won.length) this.set('win', TIME.win); else this.after();      // 人還留在場上，先看清楚這一關誰贏
+  }
+  after() {
+    if (this.last) return this.finale();      // 最後一關直接頒獎，先看柱子就知道總冠軍是誰
+    const by = new Map(this.round.map(r => [r.side, r])), T = this.standing();
     this.rows = this.named(T.map(t => ({ side: t.side, place: by.get(t.side)?.place || 0, gain: by.get(t.side)?.gain || 0, total: t.total }))).sort((a, b) => order(a.side) - order(b.side));      // 順序固定，才看得出誰追過誰
     this.inst = null; this.room.go('tower'); this.set('result', TIME.result);
   }
@@ -102,8 +109,8 @@ export class Flow {
   tick(dt) {
     const humans = this.room.all.filter(p => !p.bot), away = humans.length > 0 && humans.every(p => p.off);
     if (away && !this.paused && !this.menu) { this.paused = 'away'; this.rev++; } else if (!away && this.paused === 'away') { this.paused = ''; this.rev++; }      // 全部人都斷線就先停，有人回來再繼續
-    this.room.tick(dt, this.menu || (!this.paused && !!this.inst && !this.inst.poses));
-    for (const no of this.room.gone.splice(0)) { for (const r of this.rows) r.members = r.members.filter(n => n !== no); if (this.inst) this.safe(() => this.inst.drop(no)); }
+    this.room.tick(dt, this.menu || (!this.paused && this.phase !== 'win' && !!this.inst && !this.inst.poses));      // 誰贏了的時候大家都不動
+    for (const no of this.room.gone.splice(0)) { for (const r of [...this.rows, ...this.won]) r.members = r.members.filter(n => n !== no); if (this.inst) this.safe(() => this.inst.drop(no)); }
     if (this.phase !== 'lobby' && !this.room.players.size) return this.home();
     if (this.paused) return; this.since += dt;
     if (this.phase === 'sides') this.stand(dt);
@@ -122,7 +129,7 @@ export class Flow {
   }
   play(dt) {
     if (!this.inst) return this.next();
-    this.safe(() => { for (const s of this.sides) for (const no of s.members) if (this.room.byNo(no)?.bot) this.inst.bot(no, dt); this.inst.tick(dt); if (this.inst.events.length) { this.events.push(...this.inst.events.splice(0)); this.rev++; } });
+    this.safe(() => { for (const s of this.sides) for (const no of s.members) if (this.room.byNo(no)?.bot) this.inst.bot(no, dt); this.inst.tick(dt); if (this.inst.drawer !== undefined) this.room.hand(this.inst.drawer, this.inst.page); for (const m of this.inst.pen?.splice(0) || []) { const s = this.room.board.add(m); if (s) this.inked.push(s); } if (this.inst.events.length) { this.events.push(...this.inst.events.splice(0)); this.rev++; } });
     if (this.broken) return; if (this.phase === 'play') { if (this.inst.done) this.finish(); } else if ((this.left -= dt) <= 0 || this.inst.done) this.count3();
   }
 
@@ -130,7 +137,8 @@ export class Flow {
   poses() {
     if (this.phase === 'final') return podium(this.rows, this.shown, this.since);
     if (this.phase === 'result') return tower(this.rows, this.since);
-    const P = !this.menu && this.inst?.poses && this.safe(() => this.inst.poses()); if (!P) return this.room.snap();
+    const P = !this.menu && this.inst?.poses && this.safe(() => this.inst.poses()); if (this.phase === 'win') return winners(P || this.room.snap(), this.won, this.since);
+    if (!P) return this.room.snap();
     return this.phase === 'demo' ? P.map(p => (this.ready.has(p[0]) ? [...p.slice(0, 5), 5] : p)) : P;      // 準備好的人在起點歡呼
   }
   tv() {
@@ -142,7 +150,7 @@ export class Flow {
     if (this.phase === 'final') return { ...o, shown: this.shown, next: Math.max(0, ...this.rows.map(r => r.place).filter(p => p < this.shown && p <= 3)), rows: this.rows.filter(r => r.place >= this.shown) };      // 還沒公布的不送
     Object.assign(o, { game: this.meta.id, name: this.meta.name });
     if (this.phase === 'result') return { ...o, rows: this.rows };
-    return { ...o, ready: [...this.ready], sides: this.sides.map(s => ({ id: s.id, members: s.members })), view: (this.inst && this.safe(() => this.inst.tv())) || null };
+    return { ...o, ...(this.phase === 'win' && { won: this.won }), ready: [...this.ready], sides: this.sides.map(s => ({ id: s.id, members: s.members })), view: (this.inst && this.safe(() => this.inst.tv())) || null };
   }
 
   // ---- 給手機看的：只有按鈕和顏色。遊戲畫面、名次、分數都在電視上 ----

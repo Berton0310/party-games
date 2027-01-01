@@ -1,5 +1,5 @@
 {
-  "name": "party-games-3d",
+  "name": "thumb-rumble",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "esbuild": "^0.28.2",
+    "pinyin-pro": "^3.29.5",
     "three": "^0.188.0",
     "ws": "^8.23.4"
   }

@@ -74,13 +74,28 @@ export default {
 | 名稱 | 給玩家看 | 送回來 |
 |---|---|---|
 | `tap` | `{ color, big, mark, feel }`。整個畫面一顆按鈕，`big` 最多兩個字 | `{ k: 'tap', n, mark, age }`：點了幾下、當時畫面的 `mark`、看到這個 `mark` 幾毫秒 |
-| `choice` | `{ title, options: [{ icon, label, color }], picked, locked }`。題目在電視上時 `title` 留空 | `{ k: 'pick', i }` |
+| `choice` | `{ title, options: [{ icon, label, small, color }], picked, locked }`。題目在電視上時 `title` 留空 | `{ k: 'pick', i }` |
 | `walk` | 搖桿和跳，用走路的遊戲才需要 | 伺服器直接移動角色 |
+| `draw` | 畫板。`{ word, icon, page }`：要畫的題目，`page` 換了就換一張白紙。要配合下面的「用畫布」 | 筆畫直接上電視 |
+| `guess` | 打字猜答案，或從四張圖選。`{ page, n, last, ok, can, cards, out, wait }`，寫法看 `games/draw/rules.mjs` | `{ k: 'say', v }`、`{ k: 'cards' }`、`{ k: 'pick', i }` |
 | `info` | `{ big, small }`。都不給就顯示電視圖案，意思是抬頭看電視 | 沒有 |
 
 `feel` 是手感，換了才會震動加出聲：`go`、`stop`、`bad`、`win`。`rest` 是安靜。
 
 需要新的面板就加一個檔案，寫法看 `phone/panels/` 裡現有的。
+
+### 用畫布
+
+場地用 `draw` 就有一塊大畫布。規則多放這幾個，地基會照著做：
+
+| 名稱 | 說明 |
+|---|---|
+| `drawer` | 現在誰能畫（玩家編號），`0` 是沒有人 |
+| `page` | 數字換了，畫布就清空 |
+| `ink()` | 選填。有人畫一筆就會被叫一次 |
+| `pen` | 選填，陣列。電腦玩家要畫的筆畫放這裡 |
+
+`tv.js` 會多拿到 `board`：`canvas` 畫布的樣子、`pen` 現在畫到哪、`ink()` 示範時自己畫。
 
 ## tv.js
 
@@ -110,7 +125,7 @@ export default { make({ build, root, hud, actors, cam, fx, sound, flow }) {
 | `hud` | `slam('衝！')` 大字、`cap('一直點', 顏色)` 教學的字幕、`pad('one', 'boba')` 教學用的手機和手指 |
 | `tv/cues.js` | `cues()` 第幾秒做什麼、`path()` 第幾秒走到哪 |
 
-位置、勝負都聽伺服器的，這裡只負責演。剩 10 秒的倒數、關卡名稱、「示範」「試玩」的牌子、暫停、結果和頒獎，地基已經做好了。
+位置、勝負都聽伺服器的，這裡只負責演。剩 10 秒的倒數、關卡名稱、「示範」「試玩」的牌子、暫停、最後「誰贏了」的特寫、結果和頒獎，地基已經做好了。
 
 ## 檢查
 

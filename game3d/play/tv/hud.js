@@ -19,7 +19,7 @@ export function makeHud(root, sound) {
     wipe() { wipe.classList.remove('go'); void wipe.offsetWidth; wipe.classList.add('go'); sound.play('whoosh'); },
     sound(on) { mute.hidden = on; },
     // 教學用的手機圖：tap(true) 手指一直點，tap(false) 手指抬起來
-    pad(at, who) { const scr = box('scr', face(who)), p = box('pad ' + at, scr, box('finger')); root.append(p); return { tap(v) { p.classList.toggle('tap', v); }, color(c) { scr.style.background = c; }, mark(t) { p.dataset.mark = t; }, remove() { p.remove(); } }; }
+    pad(at, who) { const scr = box('scr', face(who)), p = box('pad ' + at, scr, box('finger')); root.append(p); return { tap(v) { p.classList.toggle('tap', v); }, color(c) { scr.style.background = c; }, mark(t) { p.dataset.mark = t; }, put(e) { scr.replaceChildren(e); }, remove() { p.remove(); } }; }
   };
   return H;
 }
