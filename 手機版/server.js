@@ -1,4 +1,4 @@
-// 尾牙手機遊戲伺服器。不需要安裝任何套件：node server.js [--cloudflare 或 --ngrok] [--port 8090] [--no-open]
+// 團康遊戲手機版伺服器。不需要安裝任何套件：node server.js [--cloudflare 或 --ngrok] [--port 8090] [--no-open]
 'use strict';
 const http = require('http'), https = require('https'), fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
 const { spawn, exec } = require('child_process');
