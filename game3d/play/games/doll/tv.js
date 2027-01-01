@@ -47,6 +47,7 @@ const TIPS = {
 const MAX_FLYERS = 10;
 const MAX_PEELS = 10;
 const SAY_GAP = 4;
+const TEASE = { sec: .8, turn: 1.15 };      // 嚇人時轉多少：看得到側臉，但離真的轉過來還很遠
 
 // 示範路徑：前 22 秒每秒不超過 2.5，定住時完全不滑動，第 22 秒以後才加速偷糖回家
 // 兩個人前後錯開兩步，恐龍靠近鏡頭才不會擋住珍奶人。恐龍貪心超前，然後被抓
@@ -442,7 +443,7 @@ export default {
     }
 
     function onTease() {
-      teaseT = .65;
+      teaseT = TEASE.sec;
       speak('哼！', { hold: .9 });
       sound.play('hmm');
     }
@@ -632,10 +633,10 @@ export default {
       let targetRy = turn;
       if (teaseT > 0) {
         teaseT = Math.max(0, teaseT - dt);
-        targetRy -= Math.sin((teaseT / .65) * Math.PI) * .52;
+        targetRy -= Math.sin((teaseT / TEASE.sec) * Math.PI) * TEASE.turn;
       }
 
-      const speed = now === 'green' ? 7 : 16;
+      const speed = now !== 'green' || teaseT > 0 ? 16 : 7;
       doll.rotation.y += (targetRy - doll.rotation.y) * (1 - Math.exp(-speed * dt));
 
       const dance = now === 'green' ? 1 : 0;
