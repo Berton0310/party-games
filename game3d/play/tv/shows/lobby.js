@@ -1,6 +1,6 @@
 // 大廳：掃碼、跑來跑去、選玩法、選關卡、選邊站
 import * as THREE from 'three';
-import { el, face } from '../../dom.js';
+import { el, face, logo as title } from '../../dom.js';
 import { TEAMS } from '../../core/teams.mjs';
 import { box } from '../hud.js';
 const TIERS = [[13.9, .02, 0], [10.2, 1.32, -3.2], [6.85, 2.62, -5.2]], MID = 1.6;
@@ -8,7 +8,7 @@ const half = (r, left) => { const s = new THREE.Shape(), a = left ? Math.PI / 2 
 const tile = (c, ...faces) => { const t = box('tile', ...faces.map(face)); t.style.background = c; return t; };
 
 export default { make({ build, root, hud, actors, cam, fx, sound, hello }) {
-  const logo = box('logo', el('b', '', '團康'), el('b', '', '遊戲')), join = box('join'), menu = box('menu'), nums = TEAMS.map((t, i) => { const e = box('side-n ' + 'lr'[i]); e.style.background = t.color; return e; }); root.append(logo, join, menu, ...nums); menu.hidden = true;
+  const logo = title(), join = box('join'), menu = box('menu'), nums = TEAMS.map((t, i) => { const e = box('side-n ' + 'lr'[i]); e.style.background = t.color; return e; }); root.append(logo, join, menu, ...nums); menu.hidden = true;
   const floor = build(k => { for (const [r, y, z] of TIERS) { k.flat(half(r, true), MID, y, z, 0, 1, TEAMS[0].color); k.flat(half(r, false), MID, y, z, 0, 1, TEAMS[1].color); } }); floor.castShadow = false; floor.visible = false;
   let troupe = [], phase = '', shape = '', left = -1, n = []; sound.music('lobby');
   const h = hello(); if (h) join.append(h.qr, el('b', '', '掃我！'), el('small', '', h.url));
