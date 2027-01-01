@@ -1,8 +1,8 @@
 // 三張試作地圖（整條賽道都要在同一個畫面裡，所以往左右長）
 import { Kit, STAR, ARROW, DROP, DISC, HEART, RR } from './mapkit.js';
 const PI = Math.PI, YE = '#ffc62a', YL = '#ffdb5c', W = '#ffffff';
-const crate = (k, x, y, z, w, h, d, a, b, ry = 0) => k.slab(x, y + h, z, w, h, d, a, { c2: b, p: 'diag', s: .55, all: 1, ry, r: .14, fade: .12 });
-const gate = (k, x, y, z, w, h, col, ry = 0) => k.at(x, y, z, ry, q => { for (const s of [-1, 1]) { q.cyl(s * w / 2, 0, 0, .62, .62, .4, '#3a57d8'); q.cyl(s * w / 2, .3, 0, .38, .38, h, col, { c2: W, p: 'band', s: .5, all: 1, fade: 0 }); q.ball(s * w / 2, h + .55, 0, .5, YL, { n: 16 }); } q.slab(0, h + .35, 0, w + .2, 1.25, .5, W, { c2: '#2a3158', p: 'check', s: .42, all: 1, fade: 0, r: .1 }); q.at(0, h - .25, .32, 0, e => e.sign(STAR(.85), .25, YE)); });
+export const crate = (k, x, y, z, w, h, d, a, b, ry = 0) => k.slab(x, y + h, z, w, h, d, a, { c2: b, p: 'diag', s: .55, all: 1, ry, r: .14, fade: .12 });
+export const gate = (k, x, y, z, w, h, col, ry = 0) => k.at(x, y, z, ry, q => { for (const s of [-1, 1]) { q.cyl(s * w / 2, 0, 0, .62, .62, .4, '#3a57d8'); q.cyl(s * w / 2, .3, 0, .38, .38, h, col, { c2: W, p: 'band', s: .5, all: 1, fade: 0 }); q.ball(s * w / 2, h + .55, 0, .5, YL, { n: 16 }); } q.slab(0, h + .35, 0, w + .2, 1.25, .5, W, { c2: '#2a3158', p: 'check', s: .42, all: 1, fade: 0, r: .1 }); q.at(0, h - .25, .32, 0, e => e.sign(STAR(.85), .25, YE)); });
 export const MAPS = {};
 // 1 一二三木頭人：櫻花天空賽道
 MAPS.doll = {
