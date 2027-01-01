@@ -40,6 +40,8 @@ export function makeActors(layer, { fx, sound, cam, crown }) {
     extra(face, { scale } = {}) { const no = --seq, w = add(no, '', '#1f2550'); w.extra = true; w.size = scale; dress(w, face); return { no, pose(x, y, z, ry, act) { w.p = [no, x, y, z, ry, act]; w.at = performance.now(); }, remove() { drop(no); } }; },
     at(no) { return who.get(no)?.c?.group.position || null; },
     face: no => who.get(no)?.face,
+    name: no => who.get(no)?.name.textContent || '',
+    color: no => { const w = who.get(no); return w ? w.name.style.background : ''; },
     // 名字上面多一個小字（倒數、名次），空的就收起來
     note(no, text) { const w = who.get(no); if (w && w.note.textContent !== String(text)) { w.note.textContent = text; w.note.hidden = text === ''; w.tag.classList.toggle('noted', text !== ''); } },
     // 身上的道具：水桶、蝸牛殼、星星。給 null 就拿掉

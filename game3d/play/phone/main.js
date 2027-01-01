@@ -21,11 +21,11 @@ const resume = button('big', '▶', () => { feel.tap(); key('pause'); }); resume
 function show(d) {
   const n = Object.hasOwn(panels, d.panel) ? d.panel : 'info'; document.body.style.background = d.color || '';
   if (n !== now) { close(); now = n; const root = el('div', 'panel ' + n); $('#panel').append(root); panel = panels[n].make(root, { send, key, feel }); }
-  panel.update(d); $('#menu').hidden = !d.menu || !!d.paused; if (!d.menu) box.hidden = true; $('#paused').hidden = !(d.paused === 'leader' && d.leader);
+  panel.update(d); $('#menu').hidden = !d.menu || !!d.paused; document.body.classList.toggle('boss', !!d.menu); if (!d.menu) box.hidden = true; $('#paused').hidden = !(d.paused === 'leader' && d.leader);
 }
 function close() { panel?.close?.(); panel = null; now = ''; $('#panel').replaceChildren(); }
 const leave = text => { want = false; close(); $('#menu').hidden = $('#paused').hidden = true; document.body.style.background = ''; $('#in').hidden = false; err.textContent = text; };
-const on = { you(m) { $('#in').hidden = true; show(m); }, full() { leave('人數滿了'); }, bye() { leave('你被移出去了'); }, p(m) { rtt = performance.now() - m.n; } };
+const on = { you(m) { $('#in').hidden = true; show(m); }, ink(m) { panel?.ink?.(m.list); }, full() { leave('人數滿了'); }, bye() { leave('你被移出去了'); }, p(m) { rtt = performance.now() - m.n; } };
 (function open() {
   ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
   ws.onopen = () => { $('#net').hidden = true; if (want) send({ t: 'join', id, name }); };

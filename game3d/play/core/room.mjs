@@ -65,6 +65,8 @@ export class Room {
     if (no !== undefined) { if (ok(this.byNo(no)) && no !== this.drawer) { this.drawer = no; this.board.clear(); this.rev++; } return; }
     if (!ok(this.byNo(this.drawer))) { this.drawer = this.all.find(ok)?.no || 0; this.rev++; }
   }
+  // 遊戲中由遊戲決定誰拿畫筆。page 換了就是新的一張紙
+  hand(no, page) { if (page !== this.page) { this.page = page; this.board.clear(); } if (no !== this.drawer) { this.drawer = no; this.rev++; } }
   draw(p, m) { return this.sc.draw && p.no === this.drawer ? this.board.add(m) : null; }
 
   roster() { return this.all.map(p => ({ no: p.no, name: p.name, face: p.face, color: COLORS[p.color], team: p.team, bot: p.bot, off: !!p.off, ms: p.ms, worst: p.worst || 0 })); }

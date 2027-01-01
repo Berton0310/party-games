@@ -13,7 +13,7 @@ const MODES = ['solo', 'team'], MENU = ['lobby', 'mode', 'pick', 'sides'], TEACH
 const order = id => { const t = TEAMS.findIndex(x => x.id === id); return t < 0 ? +id.slice(1) : t; };      // 紅隊永遠在左邊，各自玩照編號
 
 export class Flow {
-  constructor(room, games, random = Math.random) { this.room = room; this.games = games; this.random = random; this.mode = 'solo'; this.picked = games.map(g => g.id); this.events = []; this.rev = 0; this.seen = new Map(); this.reset(); }
+  constructor(room, games, random = Math.random) { this.room = room; this.games = games; this.random = random; this.mode = 'solo'; this.picked = games.map(g => g.id); this.events = []; this.inked = []; this.rev = 0; this.seen = new Map(); this.reset(); }
   reset() { this.phase = 'lobby'; this.cursor = 0; this.list = []; this.at = 0; this.left = 0; this.since = 0; this.ready = new Set(); this.fast = false; this.paused = ''; this.sides = []; this.inst = null; this.score = null; this.rows = []; this.won = []; this.shown = 4; }
   get meta() { return this.list[this.at]; }
   get last() { return this.at === this.list.length - 1; }
@@ -60,6 +60,8 @@ export class Flow {
   setReady(no) { if (this.phase === 'demo' && this.known && this.plays(no) && !this.ready.has(no)) { this.ready.add(no); this.events.push({ k: 'ready', no }); this.rev++; } }
   get moving() { return this.menu || (LIVE.includes(this.phase) && !this.paused); }      // 搖桿和跳什麼時候有用
   input(no, msg) { if (LIVE.includes(this.phase) && !this.paused && this.inst && this.plays(no)) this.safe(() => this.inst.input(no, msg)); }
+  // 畫布上的一筆。遊戲想知道有沒有人在畫，就寫 ink()
+  draw(p, m) { const s = this.room.draw(p, m); if (s && LIVE.includes(this.phase) && this.inst?.ink) this.safe(() => this.inst.ink(s)); return s; }
   plays(no) { return this.sides.some(s => s.members.includes(no)); }
 
   // ---- 開始後，一步一步自己往下走 ----
@@ -107,7 +109,7 @@ export class Flow {
   tick(dt) {
     const humans = this.room.all.filter(p => !p.bot), away = humans.length > 0 && humans.every(p => p.off);
     if (away && !this.paused && !this.menu) { this.paused = 'away'; this.rev++; } else if (!away && this.paused === 'away') { this.paused = ''; this.rev++; }      // 全部人都斷線就先停，有人回來再繼續
-    this.room.tick(dt, this.menu || (!this.paused && !!this.inst && !this.inst.poses));
+    this.room.tick(dt, this.menu || (!this.paused && this.phase !== 'win' && !!this.inst && !this.inst.poses));      // 誰贏了的時候大家都不動
     for (const no of this.room.gone.splice(0)) { for (const r of [...this.rows, ...this.won]) r.members = r.members.filter(n => n !== no); if (this.inst) this.safe(() => this.inst.drop(no)); }
     if (this.phase !== 'lobby' && !this.room.players.size) return this.home();
     if (this.paused) return; this.since += dt;
@@ -127,7 +129,7 @@ export class Flow {
   }
   play(dt) {
     if (!this.inst) return this.next();
-    this.safe(() => { for (const s of this.sides) for (const no of s.members) if (this.room.byNo(no)?.bot) this.inst.bot(no, dt); this.inst.tick(dt); if (this.inst.events.length) { this.events.push(...this.inst.events.splice(0)); this.rev++; } });
+    this.safe(() => { for (const s of this.sides) for (const no of s.members) if (this.room.byNo(no)?.bot) this.inst.bot(no, dt); this.inst.tick(dt); if (this.inst.drawer !== undefined) this.room.hand(this.inst.drawer, this.inst.page); for (const m of this.inst.pen?.splice(0) || []) { const s = this.room.board.add(m); if (s) this.inked.push(s); } if (this.inst.events.length) { this.events.push(...this.inst.events.splice(0)); this.rev++; } });
     if (this.broken) return; if (this.phase === 'play') { if (this.inst.done) this.finish(); } else if ((this.left -= dt) <= 0 || this.inst.done) this.count3();
   }
 
@@ -135,8 +137,8 @@ export class Flow {
   poses() {
     if (this.phase === 'final') return podium(this.rows, this.shown, this.since);
     if (this.phase === 'result') return tower(this.rows, this.since);
-    const P = !this.menu && this.inst?.poses && this.safe(() => this.inst.poses()); if (!P) return this.room.snap();
-    if (this.phase === 'win') return winners(P, this.won, this.since);
+    const P = !this.menu && this.inst?.poses && this.safe(() => this.inst.poses()); if (this.phase === 'win') return winners(P || this.room.snap(), this.won, this.since);
+    if (!P) return this.room.snap();
     return this.phase === 'demo' ? P.map(p => (this.ready.has(p[0]) ? [...p.slice(0, 5), 5] : p)) : P;      // 準備好的人在起點歡呼
   }
   tv() {

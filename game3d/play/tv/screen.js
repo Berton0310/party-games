@@ -21,7 +21,7 @@ let people = [], flow = null, hi = null, show = null, phase = '', demo = -1, lef
 function pick(f) { if (['lobby', 'mode', 'pick', 'sides'].includes(f.phase)) return stage.name === 'lobby' ? ['lobby', lobby] : ['', null]; if (f.phase === 'result') return ['tower' + f.at, tower]; if (f.phase === 'final') return ['final', podium]; return [f.at + f.game, Object.hasOwn(games, f.game) ? games[f.game] : null]; }
 function open(f) {
   const [key, mod] = pick(f); if (key === show?.key) return; close(); if (!key) return;
-  const set = stage.group(), root = el('div', 'show'); $('#show').append(root); show = { key, set, root, v: {} }; show.env = { g: set.g, build: set.build, root, hud, actors, cam, fx, sound, hello: () => hi, flow: () => flow }; if (mod) show.v = mod.make(show.env);
+  const set = stage.group(), root = el('div', 'show'); $('#show').append(root); show = { key, set, root, v: {} }; show.env = { g: set.g, build: set.build, root, hud, actors, cam, fx, sound, board, hello: () => hi, flow: () => flow }; if (mod) show.v = mod.make(show.env);
 }
 function close() { if (!show) return; if (demo >= 0) endDemo(); show.v.close?.(); hud.tag(''); hud.cap(''); sound.hush(); show.set.close(); show.root.remove(); actors.quiet(); hud.clock(0); cam.back(); show = null; }
 function endDemo() { demo = -1; show.v.demoEnd?.(); hud.tag(''); hud.cap(''); sound.hush(); for (const p of people) actors.note(p.no, ''); cam.back(2.5); }
@@ -62,7 +62,7 @@ let last = performance.now(), frames = 0, mark = last;
 stage.renderer.setAnimationLoop(() => {
   const t = performance.now(), real = (t - last) / 1000, dt = Math.min(.05, real); last = t; if (++frames && t - mark >= 1000) { fps = Math.round(frames * 1000 / (t - mark)); frames = 0; mark = t; }
   if (!stage.scene) return; sound.frame(); cam.frame(dt); actors.frame(dt); const go = !flow?.paused;
-  if (go && demo >= 0) { demo += real;      // 伺服器照真的時間換下一段，畫面卡頓時示範也要跟上，不然後半段會被切掉
+  if (go && demo >= 0) { demo += Math.min(1, real);      // 伺服器照真的時間換下一段，電腦慢也要演得完
     if (demo > TITLE) show?.v.demo?.(demo - TITLE, dt); } if (go) (show?.win || show?.v)?.frame?.(dt, t / 1000); fx.frame(dt); stage.render();
 });
 window.ready = 1;
