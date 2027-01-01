@@ -87,6 +87,12 @@ export const MOVES = {
     P.eyes(mix(1, .2, sm(sin(t * 2.1), .1, .3))).mouth(0, 1.25);
   },
 };
+MOVES.dizzy = (P, t) => {      // 頭暈：手張開、身體晃，轉圈由外面轉
+  const w = sin(t * 5), v = cos(t * 5);
+  P.p('pelvis', .08 * w, 0, .08 * v).r('pelvis', .16 * v, 0, .16 * w).squash(1 + .04 * sin(t * 10)).r('hips', 0, 0, .12 * v).r('chest', .1 * w, 0, -.1 * v);
+  P.r('armL', .2 * w, 0, 1.25 + .3 * v).r('armR', -.2 * w, 0, -1.25 + .3 * w).r('foreL', 0, 0, .3 * w).r('foreR', 0, 0, .3 * v);
+  P.r('legL', .25 * w, 0, .16).r('legR', -.25 * w, 0, -.16).r('shinL', .25, 0, 0).r('shinR', .25, 0, 0).eyes(.3 + .15 * w, 1.1).mouth(.5, .7);
+};
 export const LENGTH = { jump: 1.25, fall: 2.15 };
 
 let proto, protoLow, mats;

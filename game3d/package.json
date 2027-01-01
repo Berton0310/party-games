@@ -4,8 +4,8 @@
   "type": "module",
   "scripts": {
     "start": "node play/build.mjs && node play/server.mjs",
-    "test": "node --test play/room.test.mjs",
-    "e2e": "node play/e2e.cjs",
+    "test": "node --test \"play/core/*.test.mjs\" \"play/games/*/*.test.mjs\"",
+    "e2e": "node play/e2e.mjs",
     "agy": "node tools/dispatch.mjs"
   },
   "dependencies": {

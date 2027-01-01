@@ -18,7 +18,7 @@ const STALE_GRACE = 1.5;
 
 const LIGHT_ORDER = ['green', 'yellow', 'red'];
 const LIGHT_COLOR = { green: '#25b36b', yellow: '#e5a100', red: '#dc3b3b' };
-const LIGHT_BIG = { green: '一直點', yellow: '快停手', red: '不要動' };
+const LIGHT_BIG = { green: '點！', yellow: '停！', red: '停！' };
 const PEN_COLOR = '#8b5cf6';
 const DONE_COLOR = '#2563eb';
 
@@ -287,19 +287,12 @@ class DollGame {
     };
   }
 
+  // 手機只是遙控器：一個顏色、一個字。走到哪、第幾名都看電視
   phone(no) {
-    const p = this.players.get(no);
-    if (!p || p.dropped) {
-      return { panel: 'tap', color: LIGHT_COLOR[this.light], big: LIGHT_BIG[this.light], small: '', mark: this.mark };
-    }
-    if (p.done) {
-      return { panel: 'tap', color: DONE_COLOR, big: '到終點了', small: `第 ${p.place} 名・100%`, mark: this.mark };
-    }
-    const pctText = `已走 ${Math.floor(this.#pct(p))}%`;
-    if (p.pen) {
-      return { panel: 'tap', color: PEN_COLOR, big: p.pen.def.big(p.pen.state), small: pctText, mark: this.mark };
-    }
-    return { panel: 'tap', color: LIGHT_COLOR[this.light], big: LIGHT_BIG[this.light], small: pctText, mark: this.mark };
+    const p = this.players.get(no), base = { panel: 'tap', mark: this.mark };
+    if (p?.done) return { ...base, color: DONE_COLOR, big: '✓', feel: 'win' };
+    if (p?.pen) return { ...base, color: PEN_COLOR, big: p.pen.def.canTap && this.light !== 'red' ? '點！' : '✕', feel: 'bad' };
+    return { ...base, color: LIGHT_COLOR[this.light], big: LIGHT_BIG[this.light], feel: this.light === 'green' ? 'go' : 'stop' };
   }
 
   poses() {
@@ -338,14 +331,7 @@ export default {
   min: 1,
   modes: ['solo', 'team'],
   sec: MAX_SEC,
-  rules: [
-    '綠燈一直點手機往前走',
-    '黃燈快停手，紅燈不能動',
-    '被抓到會受懲罰',
-    '先走到終點就贏了',
-  ],
-  teamRule: '全隊都到才算完成',
-  hint: '綠燈一直點，紅燈停',
+  demo: 11,
   create({ sides, random }) {
     return new DollGame(sides, random);
   },

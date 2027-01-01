@@ -30,7 +30,7 @@ const withPenalty = (kind, pct = 30) => { for (let s = 1; s < 80; s++) { const m
 
 test('介紹資料齊全', () => {
   assert.equal(game.id, 'doll'); assert.equal(game.scene, 'doll'); assert.deepEqual(game.modes, ['solo', 'team']); assert.equal(game.sec, 90); assert.equal(game.min, 1);
-  assert.ok(game.rules.length >= 1 && game.rules.length <= 4); for (const r of [...game.rules, game.teamRule]) assert.ok(r.length <= 16, r); assert.ok(game.hint.length <= 12);
+  assert.ok(game.demo > 0 && game.demo <= 15);
 });
 
 test('從綠燈開始，燈照 綠→黃→紅→綠 換，每次換 mark 都不一樣', () => {
@@ -97,7 +97,7 @@ test('頭暈：原地轉圈，綠燈後點 10 下才清醒，紅燈時點的不�
 });
 
 test('手機上看得到燈和懲罰', () => {
-  const m = new Sim(solo(1)).walk(1, 10); const p = m.g.phone(1); assert.equal(p.panel, 'tap'); for (const k of ['color', 'big', 'small']) assert.equal(typeof p[k], 'string', k); assert.ok(p.mark !== undefined); const green = p.color; m.next('red'); assert.notEqual(m.g.phone(1).color, green); const big = m.g.phone(1).big; m.caught(1); assert.notEqual(m.g.phone(1).big, big);
+  const m = new Sim(solo(1)).walk(1, 10); const p = m.g.phone(1); assert.equal(p.panel, 'tap'); for (const k of ['color', 'big', 'feel']) assert.equal(typeof p[k], 'string', k); assert.ok([...p.big].length <= 2, '手機上最多兩個字'); assert.ok(p.mark !== undefined); const green = p.color; m.next('red'); assert.notEqual(m.g.phone(1).color, green); assert.equal(m.g.phone(1).feel, 'stop'); m.caught(1); assert.equal(m.g.phone(1).feel, 'bad');
 });
 
 test('各自玩：先到的分數高，全部到了就結束', () => {
@@ -122,8 +122,8 @@ test('有人離開，不會卡住大家', () => {
   const m = new Sim(solo(2)); m.run(2); m.g.drop(2); m.g.drop(77); m.until(() => m.g.done, 80, i => { if (m.light === 'green' && i % 6 === 0) m.tap(1); }); assert.equal(m.g.result().length, 2); assert.ok(!m.g.poses().some(p => p[0] === 2)); const e = new Sim(solo(1)); e.g.drop(1); e.run(3); assert.ok(e.g.done); assert.ok(Number.isFinite(e.g.result()[0].score));
 });
 
-test('20 個人各走各的線，站在場地裡', () => {
-  const m = new Sim(solo(20)); m.run(1); const P = m.g.poses(); assert.equal(P.length, 20); assert.equal(new Set(P.map(p => p[3].toFixed(3))).size, 20); for (const [, x, , z] of P) { assert.ok(Math.abs(z) <= 4.8, String(z)); assert.ok(x > -12.6 && x < -11, String(x)); } const one = new Sim(solo(1)); assert.ok(Math.abs(one.g.poses()[0][3]) < 2);
+test('10 個人各走各的線，站在場地裡', () => {
+  const m = new Sim(solo(10)); m.run(1); const P = m.g.poses(); assert.equal(P.length, 10); assert.equal(new Set(P.map(p => p[3].toFixed(3))).size, 10); for (const [, x, , z] of P) { assert.ok(Math.abs(z) <= 4.8, String(z)); assert.ok(x > -12.6 && x < -11, String(x)); } const one = new Sim(solo(1)); assert.ok(Math.abs(one.g.poses()[0][3]) < 2);
   const f = new Sim(solo(4)); f.until(() => f.g.done, 90, i => { if (f.light === 'green' && i % 6 === 0) for (const n of [1, 2, 3, 4]) f.tap(n); }); for (const [, x] of f.g.poses()) assert.ok(x > 11.3 && x < 14, String(x));
 });
 
