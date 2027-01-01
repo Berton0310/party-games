@@ -1,13 +1,13 @@
 # 任務單
 
-一張單一個檔。派工：在 `game3d` 裡執行 `npm run agy -- 01`。
+一張單一個檔。派工：在 `game3d` 裡執行 `npm run agy -- 06`。
 
 | 單 | 內容 | 狀態 |
 |---|---|---|
-| 01 | 你畫我猜的詞庫 | 雲端的 Claude 在做，先不要派 |
+| 01 | 你畫我猜的詞庫（單子已收掉） | 做完了，在 `play/games/draw/words.mjs` |
 | 02 | 修好手機版伺服器會被怪網址弄當的問題 | 可以派 |
 | 03 | 木頭人的規則 | 做完了 |
-| 04 | 你畫我猜 | 雲端的 Claude 在做（`play/games/draw/`） |
+| 04 | 你畫我猜 | 做完了，等真的手機試玩再調數字 |
 | 05 | 其他遊戲 | 等名單定案 |
 | 06 | 木頭人改版：來回偷糖果、道具箱、換你當鬼（規則） | 可以派 |
 | 07 | 木頭人改版：慢慢教的示範、糖果和道具（電視演出） | 可以派，可以跟 06 同時 |
@@ -24,8 +24,8 @@
 ```
 ---
 狀態: 可以派
-可以改: game3d/play/words.mjs
-檢查: node --test game3d/play/words.test.mjs
+可以改: game3d/play/games/doll/rules.mjs
+檢查: node --test game3d/play/games/doll/rules.test.mjs
 分鐘: 15
 ---
 ```
