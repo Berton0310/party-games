@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import './tone.js';
 import { loadCharacter, Character, FLAVORS, LENGTH } from './character.js';
 import { buildWorld, SUN } from './world.js';
 
@@ -6,12 +7,6 @@ const $ = s => document.querySelector(s), { sin, cos, PI, abs, min, max, exp, ra
 const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), sm = (x, a = 0, b = 1) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 const manual = location.hash.includes('manual');
 const R = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-// 自訂色調：亮部柔和收斂但不褪色，中間調加一點對比和飽和
-THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `vec3 CustomToneMapping( vec3 c ) {
-  c *= toneMappingExposure; float p = max( c.r, max( c.g, c.b ) ), q = p < .6 ? p : .6 + .4 * ( 1. - exp( - ( p - .6 ) / .4 ) );
-  c *= q / max( p, 1e-4 ); c = mix( c, vec3( q ), smoothstep( 1.2, 5., p ) * .6 );
-  float l = dot( c, vec3( .2126, .7152, .0722 ) ); c = max( mix( vec3( l ), c, 1.1 ), 0. ); return saturate( pow( c, vec3( 1.1 ) ) * 1.04 ); }`);
-if (!THREE.ShaderChunk.tonemapping_pars_fragment.includes('smoothstep( 1.2')) console.error('色調函式沒有套用');
 R.toneMapping = THREE.CustomToneMapping; R.toneMappingExposure = 1.02; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; $('#view').append(R.domElement);
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(38, 1, .3, 900);
 const sun = new THREE.DirectionalLight('#ffedd0', 2.9); sun.castShadow = true; sun.shadow.normalBias = .035; sun.shadow.bias = -.0004; sun.shadow.radius = 3; scene.add(sun, sun.target);

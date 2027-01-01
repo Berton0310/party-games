@@ -98,20 +98,22 @@ export async function loadCharacter(maxAniso = 4) {
   mats = {};
   for (const [k, u] of Object.entries({ brown, taro, matcha, berry })) {
     const m = new THREE.MeshStandardMaterial({ map: await tex(u, true), roughnessMap: ro, roughness: 1, metalness: 0, envMapIntensity: 1 });
+    dress(m); mats[k] = m;
+  }
+}
+export function dress(m) {
     m.onBeforeCompile = s => {            // 邊緣光：讓角色從背景浮出來
       s.fragmentShader = s.fragmentShader.replace('#include <aomap_fragment>', SATURATE).replace('#include <opaque_fragment>',
         `float rim = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.);
          outgoingLight += diffuseColor.rgb * rim * (.3 + .55 * saturate(normal.y)) + vec3(1.,.95,.9) * rim * .07;
          #include <opaque_fragment>`);
     };
-    mats[k] = m;
-  }
 }
 
 export class Character {
-  constructor(flavor, seed = Math.random(), low = false) {
-    this.seed = seed; this.obj = clone(low ? protoLow : proto); this.bones = [];
-    this.obj.traverse(o => { if (o.isSkinnedMesh) { o.material = mats[flavor]; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; this.mesh = o; } const i = IX[o.name]; if (i !== undefined && o.isBone) this.bones[i] = o; });
+  constructor(flavor, seed = Math.random(), low = false, custom = null) {
+    this.seed = seed; this.obj = clone(custom ? custom : low ? protoLow : proto); this.bones = [];
+    this.obj.traverse(o => { if (o.isSkinnedMesh) { if (!custom) o.material = mats[flavor]; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; this.mesh = o; } const i = IX[o.name]; if (i !== undefined && o.isBone) this.bones[i] = o; });
     this.rest = this.bones.map(b => b.position.clone());
     this.group = new THREE.Group(); this.group.add(this.obj);
     this.P = new Pose(); this.Q = new Pose(); this.out = new Float32Array(this.P.a);
