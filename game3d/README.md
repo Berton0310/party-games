@@ -32,12 +32,25 @@ npm start
 | `play/tv/` | 電視。`screen.js` 換場、`shows/` 大廳／長柱子／頒獎、`actors.js` 角色、`camera.js` 鏡頭、`fx.js` 特效、`sound.js` 音效音樂、`hud.js` 大字 |
 | `play/host.html` | 測試台，開發時用：加電腦玩家、換場地、看延遲。網址在啟動時的黑色視窗裡 |
 | `src/character.js` | 角色骨架和動作 |
+| `src/toy.js` | 角色的材質：霧面、亮面、金屬、發光、果凍，整隻還是一個材質 |
 | `src/mapkit.js`、`maps.js`、`maps2.js`、`hub.js` | 做地圖的工具、9 張地圖、大廳／舞台／頒獎台 |
-| `assets/people/` | 12 個角色，已經做好，不用重建 |
-| `tools/people.py`、`tools/sdf.py` | 角色怎麼做出來的。要改外型才需要，要裝 `bpy`、`numpy` |
+| `assets/people/`、`play/faces/` | 25 個角色的模型和大頭照，已經做好，不用重建 |
+| `tools/people.py`、`tools/sdf.py` | 角色怎麼做出來的，要改外型才需要。做法看下面「做角色」 |
+| `tools/look.mjs` | 看全部角色：`npm run look` |
 | `tools/dispatch.mjs`、`tasks/` | 派工給 AGY |
 
 舊的，只有早期樣品在用，新程式不要引用：`src/` 的 `main.js`、`world.js`、`baked.js`、`scene_view.js`、`cast_view.js`、`_view.js`，`tools/` 其他的 `.py`，`assets/` 直接放著的檔，`畫質樣品.html`。
+
+## 做角色
+
+男生、女生各一副身體，造型在各自的身體上做。骨頭一樣，所以動作共用。不做別人的角色。
+
+1. 在 `tools/people.py` 寫一個函式，第一行選 `as_boy()` 或 `as_girl()`，再加進最下面的 `CAST`。
+2. 做模型。工具只要裝一次：`uv venv --python 3.13 .venv`，再 `uv pip install bpy==5.3.1`（約 360 MB）。然後 `.venv/Scripts/python tools/people.py 輸出資料夾 名字`，把 `p_名字.glb` 改名放進 `assets/people/`。
+3. 名字加進 `play/core/scenes.mjs` 的 `CAST`，執行 `npm run look -- faces` 重拍大頭照。
+4. `npm run look` 打開來看，每個動作都按一遍，背面也要看。
+
+做的時候記得：電視上一個人大約 45 個像素高，先看輪廓和顏色，細節看不到。頭頂要有突出去的東西，背面也要認得出來，主色不要跟別人撞。一個 1.8 萬個三角形以內。
 
 ## 檢查
 

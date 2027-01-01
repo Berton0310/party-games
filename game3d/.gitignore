@@ -4,3 +4,4 @@ __pycache__/
 assets/scenes/
 play/dist/
 logs/
+.venv/

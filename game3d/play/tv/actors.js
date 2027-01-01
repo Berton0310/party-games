@@ -2,13 +2,12 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Character } from '../../src/character.js';
+import { toy, topOf } from '../../src/toy.js';
 import { TEAMS } from '../core/teams.mjs';
 import { el } from '../dom.js';
 const ACT = ['idle', 'run', 'jump', 'freeze', 'fall', 'cheer', 'dizzy'], RUN = 1, JUMP = 2, FALL = 4, CHEER = 5, SPIN = 6;      // 編號見 games/README.md
 const near = a => Math.atan2(Math.sin(a), Math.cos(a));
 
-const toy = new THREE.MeshLambertMaterial({ vertexColors: true });
-toy.onBeforeCompile = x => { x.fragmentShader = x.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * (.14 + .5 * pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.));\n#include <opaque_fragment>'); };
 const loader = new GLTFLoader(), models = {}, model = n => (models[n] ||= loader.loadAsync(`/glb/${n}.glb`).then(g => g.scene));
 
 export function makeActors(layer, { fx, sound, cam, crown }) {
@@ -18,7 +17,7 @@ export function makeActors(layer, { fx, sound, cam, crown }) {
     w.face = face; const g = await model(face); if (w.gone || w.face !== face) return; const old = w.c?.group, c = new Character('', (Math.abs(w.no) * .37) % 1, false, g);
     c.group.traverse(e => { if (e.isMesh) { e.material = toy; e.castShadow = e.receiveShadow = true; } }); c.pace = 1.15; c.group.scale.setScalar(w.size || size);
     if (old) { c.group.position.copy(old.position); c.group.rotation.copy(old.rotation); old.removeFromParent(); } else w.snap = true;
-    w.c = c; w.act = -1; for (const o of [w.prop, w.hat]) if (o) c.group.add(o); scene?.add(c.group);
+    w.c = c; w.act = -1; w.tall = Math.max(0, topOf(g) - 1.86); if (w.hat) w.hat.position.y = w.tall; for (const o of [w.prop, w.hat]) if (o) c.group.add(o); scene?.add(c.group);
   }
   function add(no, name, color) { const w = { no, color, tag: el('div', 'n'), name: el('span', '', name), note: el('b'), p: null, act: -1, step: 0, lift: 0 }; w.note.hidden = true; w.name.hidden = !name; w.tag.append(w.note, w.name); layer.append(w.tag); who.set(no, w); paint(w); return w; }
   function drop(no) { const w = who.get(no); if (!w) return; who.delete(no); w.gone = true; w.tag.remove(); w.c?.group.removeFromParent(); }
@@ -45,7 +44,7 @@ export function makeActors(layer, { fx, sound, cam, crown }) {
     // 身上的道具：水桶、蝸牛殼、星星。給 null 就拿掉
     prop(no, mesh) { const w = who.get(no); if (!w || w.prop === mesh) return; w.prop?.removeFromParent(); w.prop = mesh; if (mesh) w.c?.group.add(mesh); },
     // 皇冠：目前領先的人，下一關也戴著。頭上有道具時先收起來
-    crown(nos) { kings = new Set(nos); for (const w of who.values()) { const on = kings.has(w.no); if (on && !w.hat) { w.hat = crown(); w.c?.group.add(w.hat); } else if (!on && w.hat) { w.hat.removeFromParent(); w.hat = null; } } },
+    crown(nos) { kings = new Set(nos); for (const w of who.values()) { const on = kings.has(w.no); if (on && !w.hat) { w.hat = crown(); w.hat.position.y = w.tall || 0; w.c?.group.add(w.hat); } else if (!on && w.hat) { w.hat.removeFromParent(); w.hat = null; } } },
     quiet() { for (const no of who.keys()) { A.note(no, ''); A.prop(no, null); } },
     frame(dt) {
       const now = performance.now(), seen = [];
@@ -58,7 +57,7 @@ export function makeActors(layer, { fx, sound, cam, crown }) {
         if (w.hat) w.hat.visible = !w.prop;
         w.c.update(act === FALL ? dt * 1.35 : dt); if (act === JUMP) w.c.obj.position.y = 0; if (w.prop?.userData.spin) w.prop.rotation.y += dt * 4;
         const o = w.c.obj.rotation; o.y = act === SPIN ? o.y + dt * 7 : near(o.y) * Math.exp(-10 * dt);
-        const [sx, sy] = cam.screen(g.position.x, g.position.y + (w.hat || w.prop ? 2.75 : act === CHEER ? 2.55 : 2.2) * g.scale.x, g.position.z); seen.push([w, sx, sy, g.position.z]);
+        const [sx, sy] = cam.screen(g.position.x, g.position.y + ((w.hat || w.prop ? 2.75 : act === CHEER ? 2.55 : 2.2) + w.tall) * g.scale.x, g.position.z); seen.push([w, sx, sy, g.position.z]);
       }
       // 名字疊在一起時，後面的人的名字往上讓
       seen.sort((a, b) => b[3] - a[3]); const put = [];

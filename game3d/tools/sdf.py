@@ -98,15 +98,15 @@ def slim(v, q, tris):
     e = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); e.calc_loop_triangles(); V = np.empty(len(e.vertices)*3); e.vertices.foreach_get('co', V); T = np.empty(len(e.loop_triangles)*3, int); e.loop_triangles.foreach_get('vertices', T); bpy.data.objects.remove(ob); return V.reshape(-1, 3), T.reshape(-1, 3)
 lin = lambda h: A([(c/12.92 if c <= .04045 else ((c+.055)/1.055)**2.4) for c in (int(h[i:i+2], 16)/255 for i in (1, 3, 5))])
 def export(name, parts, bones, out, cols=None):
-    """parts：[(形狀, 顏色, 權重函式, 三角形數, 格子大小, 漸層)]。顏色和接縫陰影烤進頂點色，整隻只有一個材質"""
-    V, T, C, W = [], [], [], []; n = 0; occ = [q[0] for q in parts]+[lambda p: p[:, 1]]
-    for f, col, wt, tris, sp, g, dark in parts:
+    """parts：[(形狀, 顏色, 權重函式, 三角形數, 格子大小, 漸層, 接縫陰影, 材質種類)]。顏色和陰影烤進頂點色，種類存在 _MAT，整隻還是一個材質"""
+    V, T, C, W, K = [], [], [], [], []; n = 0; occ = [q[0] for q in parts]+[lambda p: p[:, 1]]
+    for f, col, wt, tris, sp, g, dark, *mat in parts:
         v, t = slim(*mesh(f, sp), tris); nm = grad(f, v); ao = np.zeros(len(v))
         for d, w in ((.025, .30), (.07, .34), (.16, .36)): q = v+nm*d; ao += w*(1-np.clip(np.minimum.reduce([h(q) for h in occ])/d, 0, 1))
         k = np.clip(1-dark*ao, .25, 1); y = v[:, 1]; z = (y-y.min())/max(.12, np.ptp(y)); c = lin(col)[None] if not callable(col) else col(v); k = k*(1-g*(1-z))
-        sat = (c.max(-1)-c.min(-1))/np.maximum(c.max(-1), 1e-6); warm = np.clip(sat*2.2, 0, 1)[:, None]; C.append(np.clip(c*k[:, None]**(A([.70, 1.12, 1.05])*warm+A([1.05, .95, .78])*(1-warm)), 0, 1)); W.append(wt(v)); V.append(v); T.append(t+n); n += len(v)
+        sat = (c.max(-1)-c.min(-1))/np.maximum(c.max(-1), 1e-6); warm = np.clip(sat*2.2, 0, 1)[:, None]; C.append(np.clip(c*k[:, None]**(A([.70, 1.12, 1.05])*warm+A([1.05, .95, .78])*(1-warm)), 0, 1)); W.append(wt(v)); K.append(np.full(len(v), float(mat[0] if mat else 0))); V.append(v); T.append(t+n); n += len(v)
     V, T, C = map(np.concatenate, (V, T, C)); me = bpy.data.meshes.new(name); me.from_pydata(np.stack([V[:, 0], -V[:, 2], V[:, 1]], 1).tolist(), [], T.tolist()); me.polygons.foreach_set('use_smooth', [True]*len(T)); me.set_sharp_from_angle(angle=.62)
-    at = me.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT'); at.data.foreach_set('color', np.concatenate([C, np.ones((len(C), 1))], 1).ravel()); me.color_attributes.active_color = at
+    at = me.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT'); at.data.foreach_set('color', np.concatenate([C, np.ones((len(C), 1))], 1).ravel()); me.color_attributes.active_color = at; me.attributes.new('_MAT', 'FLOAT', 'POINT').data.foreach_set('value', np.concatenate(K))
     m = bpy.data.materials.new('toy'); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = .6; a = m.node_tree.nodes.new('ShaderNodeVertexColor'); a.layer_name = 'Color'; m.node_tree.links.new(a.outputs[0], b.inputs['Base Color']); me.materials.append(m)
     ob = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(ob); ad = bpy.data.armatures.new('Rig'); rig = bpy.data.objects.new('Rig', ad); bpy.context.collection.objects.link(rig); bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT')
     for b_, par, p in bones:
@@ -118,4 +118,4 @@ def export(name, parts, bones, out, cols=None):
             for i in np.nonzero(x > .002)[0]: vg[g].add([int(n+i)], float(x[i]), 'REPLACE')
         n += v
     ob.parent = rig; ob.modifiers.new('rig', 'ARMATURE').object = rig; print(name, '三角形', len(T), flush=True)
-    bpy.ops.export_scene.gltf(filepath=f'{out}/{name}.glb', export_format='GLB', export_animations=False, export_vertex_color='MATERIAL')
+    bpy.ops.export_scene.gltf(filepath=f'{out}/{name}.glb', export_format='GLB', export_animations=False, export_vertex_color='MATERIAL', export_attributes=True)

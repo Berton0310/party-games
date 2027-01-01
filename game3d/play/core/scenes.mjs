@@ -1,5 +1,6 @@
 // 伺服器和電視共用：每個場地哪裡可以站、從哪裡出生。箱子也算地板，跳得上去就能站。back：鏡頭往後拉幾倍。size：角色多大，few：8 人以下時用的大小
-export const CAST = { street: '街頭少年', prince: '王子', skater: '滑板女孩', idol: '偶像', courier: '外送員', vendor: '夜市老闆', batter: '棒球小子', boba: '珍奶人', ninja: '忍者', knight: '騎士', dino: '恐龍', lion: '舞獅' };
+export const CAST = { street: '街頭少年', prince: '王子', skater: '滑板女孩', idol: '偶像', courier: '外送員', vendor: '夜市老闆', batter: '棒球小子', boba: '珍奶人', ninja: '忍者', knight: '騎士', dino: '恐龍', lion: '舞獅',
+  swift: '閃電兔', mango: '芒果冰', witch: '星星魔女', jelly: '水母妹', ahma: '菜市場阿嬤', cheer: '啦啦隊', opera: '歌仔戲小生', mask: '敷面膜姊姊', bear: '台灣黑熊', wildcat: '石虎', lava: '岩漿小子', robot: '發條機器人', goose: '騎鵝小農' };
 const D = (x, z, r, y) => ({ x, z, r, y }), R = (x, z, w, d, y) => ({ x, z, w, d, y });
 export const SCENES = {
   lobby: { name: '大廳', size: 1.5, back: 1.24, spawn: [1.6, 4.5, 8, 2.5], floors: [D(1.6, 0, 14, 0), D(1.6, -3.2, 10.3, 1.3), D(1.6, -5.2, 6.9, 2.6)] },
