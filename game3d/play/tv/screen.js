@@ -60,8 +60,9 @@ sound.wake(); for (const k of ['pointerdown', 'keydown']) addEventListener(k, so
 
 let last = performance.now(), frames = 0, mark = last;
 stage.renderer.setAnimationLoop(() => {
-  const t = performance.now(), dt = Math.min(.05, (t - last) / 1000); last = t; if (++frames && t - mark >= 1000) { fps = Math.round(frames * 1000 / (t - mark)); frames = 0; mark = t; }
+  const t = performance.now(), real = (t - last) / 1000, dt = Math.min(.05, real); last = t; if (++frames && t - mark >= 1000) { fps = Math.round(frames * 1000 / (t - mark)); frames = 0; mark = t; }
   if (!stage.scene) return; sound.frame(); cam.frame(dt); actors.frame(dt); const go = !flow?.paused;
-  if (go && demo >= 0) { demo += dt; if (demo > TITLE) show?.v.demo?.(demo - TITLE, dt); } if (go) (show?.win || show?.v)?.frame?.(dt, t / 1000); fx.frame(dt); stage.render();
+  if (go && demo >= 0) { demo += real;      // 伺服器照真的時間換下一段，畫面卡頓時示範也要跟上，不然後半段會被切掉
+    if (demo > TITLE) show?.v.demo?.(demo - TITLE, dt); } if (go) (show?.win || show?.v)?.frame?.(dt, t / 1000); fx.frame(dt); stage.render();
 });
 window.ready = 1;
