@@ -17,6 +17,17 @@ test('挑第二個遊戲，只玩那一個，玩完回來停在它上面，不�
   keys(f, 'right ok'); assert.equal(f.phase, 'demo', '一個人不用選各自或分隊'); assert.equal(f.meta.id, 'b'); assert.equal(f.tv().total, 1); assert.equal(f.tv().mult, 1);
   const seen = until(f, 'pick'); assert.ok(seen.includes('play')); assert.ok(!seen.includes('result') && !seen.includes('final'), seen.join()); assert.equal(f.cursor, 1); assert.equal(r.scene, 'lobby'); keys(f, 'ok'); assert.equal(f.meta.id, 'b', '再按一次就再玩一次');
 });
+test('玩完先看誰贏，再看這個遊戲的完整名次；下一個遊戲重新算，不累加', () => {
+  const pts = { p1: 74, p2: 50, p3: 74, p4: 12 }, make = () => ({ result: () => ['p1', 'p2', 'p3', 'p4'].map(side => ({ side, score: pts[side], text: pts[side] + ' 分' })) }), { f, r } = set(4, [fake('a', { make }), fake('b')]);
+  keys(f, 'ok ok left ok'); const seen = until(f, 'rank'); assert.deepEqual(seen.slice(-3), ['play', 'win', 'rank']); assert.equal(r.scene, 'tower'); assert.deepEqual(f.tv().rows.map(x => [x.place, x.name, x.text]), [[1, 'P1', '74 分'], [1, 'P3', '74 分'], [3, 'P2', '50 分'], [4, 'P4', '12 分']]);
+  assert.equal(f.phone(1).panel, 'info'); assert.ok(!/分|place|rows/.test(JSON.stringify(f.phone(2))), '手機上不放名次和分數');
+  r.join('player00000009', '晚到', 'boba'); r.leave('player00000004'); for (let i = 0; i < 31 * 60 && f.phase === 'rank'; i++) { f.tick(1 / 60); const P = f.poses(); assert.equal(new Set(P.map(p => p[0])).size, P.length); assert.ok(P.some(p => p[0] === 5) && P.flat().every(Number.isFinite)); }
+  assert.equal(f.phase, 'pick'); assert.equal(f.cursor, 0); keys(f, 'right ok left ok'); until(f, 'rank'); assert.ok(f.tv().rows.every(x => x.text === '好' && x.place === 1), '上一個遊戲的分數沒有帶過來');
+});
+test('名次可以跳過；分隊是兩隊的名次；一個人也看得到自己的成績', () => {
+  const { f } = set(2); keys(f, 'ok ok left ok'); until(f, 'win'); f.key('skip'); assert.equal(f.phase, 'rank'); f.key('skip'); assert.equal(f.phase, 'pick');
+  const t = set(4).f; keys(t, 'ok ok right ok'); for (const p of t.room.all) p.x = p.no % 2 ? -3 : 6; until(t, 'rank'); assert.deepEqual(t.tv().rows.map(r => [r.name, r.members]), [['紅隊', [1, 3]], ['藍隊', [2, 4]]], '全隊一起站上去'); const o = set(1).f; keys(o, 'ok ok'); until(o, 'rank'); assert.equal(o.tv().rows[0].text, '好');
+});
 test('兩個人以上可以選各自或分隊，返回一步一步退', () => {
   const { f } = set(2); keys(f, 'ok ok'); assert.equal(f.phase, 'mode'); assert.deepEqual(f.tv().can, [true, true]); keys(f, 'right ok'); assert.equal(f.phase, 'sides'); assert.equal(f.mode, 'team'); keys(f, 'back'); assert.equal(f.phase, 'mode'); keys(f, 'back'); assert.equal(f.phase, 'pick'); keys(f, 'back'); assert.equal(f.phase, 'lobby'); keys(f, 'ok right right right right'); assert.equal(f.cursor, 2); keys(f, 'ok left ok'); assert.equal(f.phase, 'demo'); assert.equal(f.meta.id, 'c'); assert.equal(f.mode, 'solo');
 });
