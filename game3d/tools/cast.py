@@ -207,8 +207,7 @@ def cloud():
 
 CAST = dict(onigiri=onigiri, bao=bao, pineapple=pineapple, bear=bear, cat=cat, magpie=magpie, capy=capy, kidcap=lambda: kid('#12b3a0', '#fff3dc', '#ff7a1a', 'cap'), kidbun=lambda: kid('#ff5fa2', '#fff3dc', '#8a4dff', 'bun'), astro=astro, cloud=cloud)
 def lin(h): return [((int(h[i:i+2], 16)/255+.055)/1.055)**2.4 if int(h[i:i+2], 16) > 10 else 0 for i in (1, 3, 5)]
-for name, fn in CAST.items():
-    if len(sys.argv) > 2 and name not in sys.argv[2:]: continue
+def export(name, fn, out):
     bpy.ops.wm.read_factory_settings(use_empty=True); [x.clear() for x in (V, F, FM, W, MATS, POS)]
     H = fn() or Body(1.0, .67, .56)
     me = bpy.data.meshes.new(name); me.from_pydata([B(p) for p in V], [], F)
@@ -228,4 +227,8 @@ for name, fn in CAST.items():
         for n, x in w.items():
             if x > .001: vg[n].add([i], x, 'REPLACE')
     ob.parent = rig; ob.modifiers.new('rig', 'ARMATURE').object = rig; me.calc_loop_triangles(); print(name, '三角形', len(me.loop_triangles))
-    bpy.ops.export_scene.gltf(filepath=f'{sys.argv[1]}/{name}.glb', export_format='GLB', export_animations=False)
+    bpy.ops.export_scene.gltf(filepath=f'{out}/{name}.glb', export_format='GLB', export_animations=False)
+
+if __name__ == '__main__':
+    for name, fn in CAST.items():
+        if len(sys.argv) < 3 or name in sys.argv[2:]: export(name, fn, sys.argv[1])
